@@ -39,6 +39,9 @@
       if (saved === 'kids') saved = 'normal'; // ترقية نظيفة لمن كان لديه مود أطفال
     } catch {}
     document.body.dataset.mode = saved;
+    $$('[data-mode-select]').forEach(btn => btn.classList.toggle('active', btn.dataset.modeSelect === saved));   // الأزرار بتعكس الوضع المحفوظ
+    if (window.__rafiqModesBound) return;
+    window.__rafiqModesBound = true;
 
     // استماع للأزرار
     document.addEventListener('click', e => {
@@ -55,9 +58,6 @@
     get: () => document.body.dataset.mode || 'normal'
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initMode);
-  } else {
-    initMode();
-  }
+  // الوضع لازم يتطبّق فورًا (قبل الخلفية الحية) مش لما الصفحة تخلّص تحميل
+  if (document.body) initMode(); else document.addEventListener('DOMContentLoaded', initMode);
 })();

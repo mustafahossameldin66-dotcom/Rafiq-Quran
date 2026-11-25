@@ -111,7 +111,7 @@
   const initLightMotes = () => {
     lightMotes = [];
     const tier = body.dataset.perfTier || 'balanced';
-    const count = tier === 'lite' ? 26 : tier === 'high' ? 72 : 52;
+    const count = Math.round((tier === 'lite' ? 34 : tier === 'high' ? 112 : 80) * (window.innerWidth < 760 ? 0.62 : 1));
     for (let i = 0; i < count; i++) {
       const z = Math.random();
       lightMotes.push({
@@ -131,7 +131,7 @@
   const initStars = () => {
     stars = [];
     const tier = body.dataset.perfTier || 'balanced';
-    const count = tier === 'lite' ? 36 : tier === 'high' ? 84 : 56;
+    const count = Math.round((tier === 'lite' ? 48 : tier === 'high' ? 130 : 90) * (window.innerWidth < 760 ? 0.62 : 1));
     for (let i = 0; i < count; i++) {
       const isTwinkler = Math.random() < 0.28;
       stars.push({
@@ -197,15 +197,20 @@
     ];
   };
 
+  let lastRW = 0, lastRH = 0;
   const resize = () => {
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Mobile browsers fire "resize" while the URL bar collapses during scroll (height-only, ~7%).
+    // Re-allocating the canvas and re-randomising every star there made the sky jump/slide while scrolling.
+    if (lastRW === window.innerWidth && lastRH && Math.abs(window.innerHeight - lastRH) < lastRH * 0.28) return;
+    lastRW = window.innerWidth; lastRH = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);   // tiny soft stars: no need to fill 4x pixels on hi-dpi
     W = window.innerWidth;
     H = window.innerHeight;
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
-    canvas.style.width = W + 'px';
-    canvas.style.height = H + 'px';
+    canvas.style.position = 'absolute'; canvas.style.left = '0'; canvas.style.top = '0';
+    canvas.style.width = '100%'; canvas.style.height = '100%';   // follows the large-viewport container: no px jumps
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     initStars();
     initLightMotes();
@@ -220,6 +225,8 @@
   let peakRef = 0.06, flatFrames = 0, dataBlind = false;
   let webAudioOk = false, isPlaying = false, corsLimited = false;
   let audioIntensity = 0.0, targetIntensity = 0.0;
+  // read-only handle for the immersive scene (reuses THIS analyser: no second audio graph)
+  window.__rafiqAudio = { get analyser() { return analyser; }, get ctx() { return aCtx; }, get ready() { return webAudioOk; }, get blind() { return dataBlind || corsLimited; } };
 
   const initAudio = () => {
     if (webAudioOk || corsLimited || !audioEl) return;
@@ -297,6 +304,7 @@
   const lanternFlame = document.getElementById('lanternFlame');
 
   const updateSanctuaryAlignment = () => {
+    return W * 0.5;   // lantern/aura removed: no per-frame getBoundingClientRect (it forced a reflow every frame)
     const mainEl = document.getElementById('main-content');
     const lanternWrap = document.querySelector('.celestial-lantern-wrap');
     const focalAura = document.getElementById('sanctuaryFocalAura');
@@ -311,9 +319,12 @@
     return W * 0.5;
   };
 
+  let lastFrameT = 0;
   const render = (now) => {
     animId = requestAnimationFrame(render);
     if (!visible) return;
+    { const P = window.RAFIQ_PERF; const need = P ? P.minDt(window.innerWidth < 760 ? 45 : 36) : 0; if (now - lastFrameT < need) return; }   // slow motes: 22-28fps is plenty, and far less during scroll
+    lastFrameT = now;
 
     const dt = Math.min((now - prevT) * 0.001, 0.1);
     prevT = now;
@@ -325,7 +336,7 @@
     window.__rafiqVoice = audioIntensity;   // read by nebula-gl.js (live background)
     if (Math.abs(audioIntensity - lastVoice) > 0.004 || (audioIntensity < 0.004 && lastVoice !== 0)) {
       lastVoice = audioIntensity < 0.004 ? 0 : audioIntensity;
-      atmosphere.style.setProperty('--voice', lastVoice.toFixed(3));
+      if (!atmosphere.classList.contains('lx-gl')) atmosphere.style.setProperty('--voice', lastVoice.toFixed(3));   // only the static fallback reads it
     }
 
     // Lantern living breathing physics
@@ -499,10 +510,12 @@
   };
 
   document.addEventListener('visibilitychange', () => {
-    visible = !document.hidden;
-    if (visible) prevT = performance.now();
-  });
+    visible = !document.hidden; if (visible) prevT = performance.now(); });
   animId = requestAnimationFrame(render);
+  // Simplicity Mode / فضاء التلاوة: the star canvas stops completely (no hidden loop) and resumes on exit
+  window.addEventListener('rafiq-bg-suspend', () => { cancelAnimationFrame(animId); animId = null; });
+  window.addEventListener('rafiq-bg-resume', () => { if (!animId) { prevT = performance.now(); animId = requestAnimationFrame(render); } });
+  if (window.RAFIQ_PERF && window.RAFIQ_PERF.suspended) { cancelAnimationFrame(animId); animId = null; }
 
   // ── 6. Quran Focus Chamber ──────────────────────────────────────────────────
   const fKey = 'rafiq-mihrab-focus-v1';

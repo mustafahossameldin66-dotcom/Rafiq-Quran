@@ -93,8 +93,8 @@
     { id: 'b_mem_10',         icon: '📖', title: 'عشر آيات',          desc: 'حفظت ١٠ آيات',                          trigger: s => (s.memorizedAyahs?.length || 0) >= 10 },
     { id: 'b_mem_50',         icon: '🌿', title: 'خمسون آية',         desc: 'حفظت ٥٠ آية',                          trigger: s => (s.memorizedAyahs?.length || 0) >= 50 },
     { id: 'b_mem_100',        icon: '💎', title: 'مئة آية',           desc: 'حفظت ١٠٠ آية',                         trigger: s => (s.memorizedAyahs?.length || 0) >= 100 },
-    { id: 'b_surah_complete', icon: '✦',  title: 'سورة كاملة',        desc: 'أكملت حفظ سورة في مجرة الحفظ',          trigger: s => (s.hifz?.length || 0) >= 1 },
-    { id: 'b_hifz_5',        icon: '🌙', title: 'خمس سور',           desc: 'حفظت ٥ سور في مجرة الحفظ',              trigger: s => (s.hifz?.length || 0) >= 5 },
+    { id: 'b_surah_complete', icon: '✦',  title: 'سورة كاملة',        desc: 'أكملت حفظ سورة في سماء الحفظ',          trigger: s => (s.hifz?.length || 0) >= 1 },
+    { id: 'b_hifz_5',        icon: '🌙', title: 'خمس سور',           desc: 'حفظت ٥ سور في سماء الحفظ',              trigger: s => (s.hifz?.length || 0) >= 5 },
     { id: 'b_sessions_10',   icon: '🎯', title: 'عشر جلسات',         desc: 'أكملت ١٠ جلسات حفظ',                    trigger: s => (s.sessions || 0) >= 10 },
     { id: 'b_sessions_50',   icon: '🏆', title: 'خمسون جلسة',        desc: 'أكملت ٥٠ جلسة حفظ — قمة التميز!',      trigger: s => (s.sessions || 0) >= 50 },
     { id: 'b_athar_7',       icon: '🌺', title: 'أسبوع من التدبر',   desc: 'سجّلت الأثر ٧ أيام متتالية',            trigger: s => _countConsecAthar(s) >= 7 }

@@ -106,7 +106,7 @@
 
 .basmala-ornament::before,
 .basmala-ornament::after {
-  content: "â–";
+  content: "\2756";
   color: #c9a44c;
   font-size: 0.9rem;
   opacity: 0.75;

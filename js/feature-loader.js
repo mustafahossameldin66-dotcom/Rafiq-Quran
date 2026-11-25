@@ -15,6 +15,7 @@
   };
   const loaded=new Set(), failed=new Set(), pending=new Map();
   function load(name){
+    if(name==='modes'&&window.RAFIQ_MODES){loaded.add(name);return Promise.resolve();}   // محمّل أصلًا من index.html
     if(loaded.has(name)||failed.has(name)) return Promise.resolve();
     if(pending.has(name)) return pending.get(name);
     const src=files[name];

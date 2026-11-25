@@ -282,7 +282,7 @@ body::after {
 }
 .ayah-share-preview-card::before,
 .ayah-share-preview-card::after {
-  content: 'âœ¦'; position: absolute;
+  content: '\2726'; position: absolute;
   font-size: 18px; color: rgba(212,175,55,.4);
 }
 .ayah-share-preview-card::before { top: 10px; right: 14px; }

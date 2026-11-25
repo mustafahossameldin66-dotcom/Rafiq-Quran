@@ -440,7 +440,7 @@ function updateSurahHifzControl(){
   const active=hifz.includes(currentSurah);
   btn.textContent=active?'✦ السورة محفوظة':'✦ حفظت السورة';
   btn.classList.toggle('primary',!active);
-  stateEl.textContent=active?'نجمتها مضيئة في مجرة الحفظ':'لم تُعلّم كمحفوظة بعد';
+  stateEl.textContent=active?'نجمتها مضيئة في سماء الحفظ':'لم تُعلّم كمحفوظة بعد';
   stateEl.classList.toggle('is-on',active);
 }
 $('#markSurahMemorized')?.addEventListener('click',()=>{
@@ -448,7 +448,7 @@ $('#markSurahMemorized')?.addEventListener('click',()=>{
   if(active) hifz=hifz.filter(n=>n!==currentSurah); else hifz=[...hifz,currentSurah].sort((a,b)=>a-b);
   state.hifz=hifz;save();
   if(!active) touchActivity('mem',1);
-  updateSurahHifzControl(); renderHifz(); toast(active?'أُزيلت علامة حفظ السورة':'اكتمل حفظ السورة ✦ وأُضيئت نجمتها');
+  updateSurahHifzControl(); renderHifz(); if(active||!window.__rafiqMomentShown)toast(active?'أُزيلت علامة حفظ السورة':'اكتمل حفظ السورة ✦');
 });
 $('#surahSearch').addEventListener('input',e=>renderSurahGrid(e.target.value));$('#prevSurah').onclick=()=>{currentSurah=Math.max(1,currentSurah-1);renderSurahGrid($('#surahSearch').value);renderQuran();updateHome()};$('#nextSurah').onclick=()=>{currentSurah=Math.min(quran.length,currentSurah+1);renderSurahGrid($('#surahSearch').value);renderQuran();updateHome()};$('#goLast').onclick=()=>{currentSurah=state.last?.s||1;go('quran');renderQuran();setTimeout(()=>document.querySelector(`.quran-ayah[data-ayah="${state.last?.a||1}"]`)?.scrollIntoView({behavior:'smooth',block:'center'}),40);toast(`آخر موضع: ${quran[currentSurah-1]?.name||'السورة'} · آية ${state.last?.a||1}`)};
 function getDownloadGroups(){return [
@@ -779,8 +779,9 @@ charityShare?.addEventListener('click',async()=>{const txt='اللهم فك كر
 
 let hifz=Array.isArray(state.hifz)?state.hifz:[]; state.hifz=hifz;
 function renderHifz(){
-  const sky=$('#hifzSky');
-  if(!sky)return;
+  const sky=$('#hifzSky'); const homeSky=$('#skyHomeSky');
+  window.__rafiqHifz=()=>hifz;
+  if(!sky&&!homeSky)return;
 
   // Offline-first constellation: 114 positions arranged as a deliberate six-petal celestial rosette.
   // No network data is required to draw or animate the galaxy.
@@ -802,7 +803,7 @@ function renderHifz(){
   });
 
   const qList=window.RAFIQ_API?.quran||window.RAFIQ_QURAN||[];
-  sky.innerHTML=Array.from({length:114},(_,surahIndex)=>{
+  const starsHtml=Array.from({length:114},(_,surahIndex)=>{
     const pos=positions[surahIndex];
     const sNum=surahIndex+1;
     const sName=qList[surahIndex]?.name||`السورة ${sNum}`;
@@ -811,10 +812,13 @@ function renderHifz(){
     const duration=(6.8 + (surahIndex%6)*.55).toFixed(2);
     return `<span class="hifz-star ${active?'active':''}" data-surah="${sNum}" title="سورة ${sName} (${sNum}) · ${active?'نجمة مضيئة محفوظة ✨':'اضغط لتعليمها كمحفوظة'}" role="button" tabindex="0" style="left:${Math.max(5,Math.min(95,pos.x))}%;top:${Math.max(8,Math.min(92,pos.y))}%;--delay:${delay}s;--spin:${pos.spin.toFixed(1)}deg;--scale:${pos.scale};--duration:${duration}s"><span aria-hidden="true"></span></span>`;
   }).join('');
+  [sky,homeSky].forEach(el=>{if(el)el.innerHTML=starsHtml;});
+  if(homeSky)homeSky.querySelectorAll('.hifz-star').forEach(e=>{e.title=e.title.replace('اضغط لتعليمها كمحفوظة','افتح سماء الحفظ لتعليمها');});
 
-  sky.querySelectorAll('.hifz-star').forEach(el=>{
+  [sky,homeSky].filter(Boolean).forEach(root=>root.querySelectorAll('.hifz-star').forEach(el=>{
     el.onclick=()=>{
       const sNum=Number(el.dataset.surah);
+      if(root===homeSky){const nm=qList[sNum-1]?.name||`السورة ${sNum}`;toast(hifz.includes(sNum)?`سورة ${nm} · نجمة مضيئة`:`سورة ${nm} · لم تُضئ بعد`);return;}
       const sName=qList[sNum-1]?.name||`السورة ${sNum}`;
       const idx=hifz.indexOf(sNum);
       if(idx>=0){
@@ -822,7 +826,7 @@ function renderHifz(){
         toast(`تم إطفاء نجمة سورة ${sName}`);
       }else{
         hifz.push(sNum);
-        toast(`ما شاء الله! أضاءت سورة ${sName} نجمة ذهبية في سمائك 🌟`);
+        if(!window.RAFIQ_SKY||window.RAFIQ_SKY.willCelebrate(sNum))toast(`أضاءت سورة ${sName} نجمة في سمائك`);
         window.dispatchEvent(new CustomEvent('rafiq-glow',{detail:{type:'hifz',msg:`أضاءت سورة ${sName} في مجرتك! 🌟`}}));
       }
       state.hifz=hifz;
@@ -830,11 +834,15 @@ function renderHifz(){
       renderHifz();
       document.dispatchEvent(new CustomEvent('rafiq-hifz-updated'));
     };
-  });
+  }));
 
   const pct=Math.round((hifz.length/114)*100);
   $('#hifzProgress').textContent=`${hifz.length} / 114 محفوظة`;
   $('#galaxyMeter').textContent=`${pct}%`;
+  [sky,homeSky].forEach(el=>{if(el)el.style.setProperty('--lit',(hifz.length/114).toFixed(3));});
+  const hc=$('#skyHomeCount');if(hc)hc.textContent=`${hifz.length} / 114`;
+  const hl=$('#skyHomeLine');if(hl)hl.textContent=hifz.length?`${hifz.length} نجمة مضيئة؛ وتكبر سماؤك بقدر ما تحفظ.`:'أول نجمة تُضيئها حين تُتمّ حفظ سورة.';
+  window.RAFIQ_SKY?.sync(hifz);
 }
 
 // ambient cursor light: subtle premium parallax, no heavy DOM work.
@@ -1318,12 +1326,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#methodModal')?.
 let deferredInstallPrompt=null;
 function setInstallVisible(show){['#installAppBtn','#installBannerBtn','#settingsInstallBtn'].forEach(sel=>{const el=$(sel);if(el)el.hidden=!show})}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;setInstallVisible(true);const b=$('#installBanner');if(b)b.hidden=false});window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;setInstallVisible(false);const b=$('#installBanner');if(b)b.hidden=true;toast('تم تثبيت رفيق القرآن ✓')});async function promptInstall(){if(!deferredInstallPrompt)return toast('التثبيت غير متاح الآن من هذا المتصفح');deferredInstallPrompt.prompt();try{await deferredInstallPrompt.userChoice}catch{}deferredInstallPrompt=null;setInstallVisible(false);const b=$('#installBanner');if(b)b.hidden=true}['#installAppBtn','#installBannerBtn','#settingsInstallBtn'].forEach(sel=>$(sel)?.addEventListener('click',promptInstall));
-function closePrivacy(){const m=$('#privacyModal');if(!m)return;m.classList.remove('open');m.setAttribute('aria-hidden','true')}$('#privacyBtn')?.addEventListener('click',()=>{const m=$('#privacyModal');m?.classList.add('open');m?.setAttribute('aria-hidden','false')});$('#privacyClose')?.addEventListener('click',closePrivacy);$('#privacyModal')?.addEventListener('click',e=>{if(e.target.matches('[data-close-privacy]'))closePrivacy()});
+function closePrivacy(){const m=$('#privacyModal');if(!m)return;m.classList.remove('open');m.setAttribute('aria-hidden','true')}$('#privacyBtn')?.addEventListener('click',()=>{const m=$('#privacyModal');m?.classList.add('open');m?.setAttribute('aria-hidden','false')});// نافذة الخصوصية في الـHTML بعد تحميل app.js، فالربط المباشر كان بيلاقي null ومايعملش حاجة: بنستعمل delegation
+document.addEventListener('click',e=>{const t=e.target;if(t.closest&&(t.closest('#privacyClose, #privacyModal .btn.primary, #privacyModal [data-close-privacy]')||t.id==='privacyModal'))closePrivacy()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#privacyModal')?.classList.contains('open'))closePrivacy()});
 $('#reportIssueEmail')?.addEventListener('click',async()=>{
-  const email='YOUR_EMAIL_HERE';
-  const subject='مشكلة في رفيق القرآن';
-  try{await navigator.clipboard.writeText(email);toast(`تم نسخ البريد الإلكتروني (${email}) — الصقه في تطبيق البريد لديك ✓`);}catch{toast(`راسلني على: ${email}`);}
-  try{window.location.href=`mailto:${email}?subject=${encodeURIComponent(subject)}`;}catch{}
+  // مفيش بريد مفبرك: لو فيه بريد في <meta name="rafiq-contact"> بنفتح رسالة جاهزة، وإلا بننسخ تفاصيل الجهاز والإعدادات للمستخدم
+  const contact=(document.querySelector('meta[name="rafiq-contact"]')?.content||'').trim();
+  const b=document.body.dataset;
+  const diag=['رفيق القرآن',`النسخة: ${(document.querySelector('script[src*="js/app.js"]')?.getAttribute('src')||'').split('?v=')[1]||'-'}`,`المتصفح: ${navigator.userAgent}`,`الشاشة: ${innerWidth}×${innerHeight} @${devicePixelRatio}`,`الإعدادات: mode=${b.mode||'normal'} style=${b.style||'-'} surface=${b.surface||'-'} perf=${b.perfTier||'-'} fx=${b.fx||'0'} motion=${b.motion||'on'}`,`الاتصال: ${navigator.onLine?'متصل':'غير متصل'}`].join('\n');
+  if(contact){try{window.location.href=`mailto:${contact}?subject=${encodeURIComponent('مشكلة في رفيق القرآن')}&body=${encodeURIComponent('وصف المشكلة:\n\n\n---\n'+diag)}`;}catch{}return;}
+  try{await navigator.clipboard.writeText(diag);toast('تم نسخ تفاصيل جهازك وإعداداتك — ألصقها في رسالتك لمن يتابع التطبيق ✓');}catch{toast('تعذّر النسخ تلقائيًا — اذكر نوع جهازك ومتصفحك عند الإبلاغ');}
 });
 let onboardingStep=1;function setOnboardingStep(n){onboardingStep=Math.max(1,Math.min(3,n));document.querySelectorAll('[data-onboarding-step]').forEach(x=>{x.hidden=Number(x.dataset.onboardingStep)!==onboardingStep;x.classList.toggle('active',Number(x.dataset.onboardingStep)===onboardingStep)});document.querySelectorAll('[data-step-dot]').forEach(x=>x.classList.toggle('active',Number(x.dataset.stepDot)===onboardingStep));$('#onboardingBack').hidden=onboardingStep===1;$('#onboardingNext').textContent=onboardingStep===3?'ابدأ رفيقك الآن':'التالي'}
 function applyOnboarding(){const folder=document.querySelector('input[name="onboardingReciter"]:checked')?.value||reciters[0]?.folder;const r=reciters.find(x=>x.folder===folder);if(r){state.prefs=state.prefs||{};state.prefs.reciter=r.folder;audioState.reciter=r}const key='rafiq-memorization-core-v5',raw=readLocalJson(key)||{},plan={...(raw.plan||{}),unit:'ayahs',amount:Math.max(1,Math.min(100,Number($('#onboardingDailyAmount').value||5))),startSurah:Math.max(1,Number($('#onboardingStartSurah').value||1)),startAyah:Math.max(1,Number($('#onboardingStartAyah').value||1)),cursor:null};try{localStorage.setItem(key,JSON.stringify({...raw,version:5,plan}))}catch{};window.RAFIQ_MEM?.setPlanPreset?.(plan);state.onboardingComplete=true;state.welcomeSeen=true;save()}
