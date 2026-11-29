@@ -82,11 +82,15 @@
     const d = await tajJuz[j];
     return d[`${s}:${a}`] || [];
   }
-  const mutForAyah = (s, a) => (idx?.mut?.[`${s}:${a}`] || []);
+  /* علامات الضوابط على الكلمات (mut) بقت جوه ملفات الأجزاء grp-jNN — بتتحمّل مع الجزء */
+  const mutCache = {};
+  const mutForAyah = (s, a) => (mutCache[`${s}:${a}`] || []);
+  let akSet = null;
+  const hasAk = (s, a) => { if (!idx) return false; akSet = akSet || new Set(String(idx.ak || '').split(',')); return akSet.has(`${s}:${a}`); };
   /* ملاحظات الربط من دروس أ. أمل ثابت (data/knowledge/notes-amal.json، بيتحمّل لما يتطلب بس) */
   const notesForAyah = (s, a) => (idx?.notes?.[`${s}:${a}`] || []);
   async function getNotes(ids) { if (!ids.length || !idx?.files?.notes) return []; const d = await file('notes'); return ids.map(id => d.notes[id] && { id, ...d.notes[id] }).filter(Boolean); }
-  const hasAyahKnowledge = (s, a) => mutForAyah(s, a).length > 0 || notesForAyah(s, a).length > 0;
+  const hasAyahKnowledge = (s, a) => hasAk(s, a) || mutForAyah(s, a).length > 0 || notesForAyah(s, a).length > 0;
   function itemsForAyah(s, a) { const seen = new Set(); return mutForAyah(s, a).map(e => e[0]).filter(id => !seen.has(id) && seen.add(id)); }
   const cmp = (x, y) => (x.s - y.s) || (x.a - y.a);
   function notesForRange(start, end) {
@@ -102,10 +106,10 @@
   function itemsForRange(start, end) {
     if (!idx) return [];
     const out = []; const seen = new Set();
-    for (const k of Object.keys(idx.mut)) {
+    for (const k of Object.keys(mutCache)) {
       const [s, a] = k.split(':').map(Number);
       if (cmp({ s, a }, start) < 0 || cmp({ s, a }, end) > 0) continue;
-      for (const e of idx.mut[k]) if (!seen.has(e[0])) { seen.add(e[0]); out.push({ id: e[0], s, a }); }
+      for (const e of mutCache[k]) if (!seen.has(e[0])) { seen.add(e[0]); out.push({ id: e[0], s, a }); }
     }
     return out.sort((x, y) => cmp(x, y));
   }
@@ -198,7 +202,7 @@
       wire(body);
     } catch { body.innerHTML = offlineMsg(); }
   }
-  const openAyah = (s, a) => openItems(itemsForAyah(s, a), { cur: `${s}:${a}`, title: `ضوابط ${surahName(s)} ${a}`, noteIds: notesForAyah(s, a) });
+  const openAyah = (s, a) => openAyahGroups(s, a);
   async function openLibrary() {
     const body = sheet('ضوابط المتشابهات من الكتب', '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'السخاوي · الكرماني · الزركشي وغيرهم' });
     try {
@@ -211,6 +215,202 @@
       inp.oninput = () => { const q = norm(inp.value.trim()); body.querySelectorAll('.rk-lib-row').forEach(b => { b.hidden = q && !b.dataset.q.includes(q); }); };
       wire(body);
     } catch { body.innerHTML = offlineMsg(); }
+  }
+
+
+  /* ── مجموعات المتشابهات (29 نوفمبر): كارت واحد لكل مجموعة ──
+     الترتيب: لخبطاتك الأول («اتلخبطت مع…»)، بعدين الأشهر (عدد المصادر المستقلة — مصحف التبيان مابيتحسبش)،
+     وبيظهر 1–2 بس + زرار واحد «في N متشابهات تانية في الصفحة دي ←» بيفتح الباقي في مكانه. البيانات per juz (grp-jNN). */
+  const TYPE_FALLBACK = { add: 'زيادة/نقص كلمة', letter: 'حرف مختلف', order: 'تقديم وتأخير', end: 'آخر الآية', word: 'كلمة مختلفة', same: 'نفس اللفظ', single: 'لفظ في موضع واحد' };
+  const LINE_KIND = { 'تذكرة': 'التذكرة', 'نظم': 'من النظم', 'نص': 'قال', 'ربط': 'مفتاح' };
+  const juzOfPage = p => (p < 22 ? 1 : Math.min(30, Math.floor((p - 2) / 20) + 1));
+  const grpP = {};
+  async function grpJuz(j) {
+    await loadIndex();
+    const key = 'j' + String(j).padStart(2, '0');
+    const f = idx.files.groups?.[key]; if (!f) return { pages: {}, groups: {}, types: TYPE_FALLBACK };
+    grpP[key] = grpP[key] || getJSON(BASE + f.file + '?v=' + f.v).then(d => { Object.assign(mutCache, d.mut || {}); return d; }).catch(e => { delete grpP[key]; throw e; });
+    return grpP[key];
+  }
+  const refKey = r => r.split(':').map(Number);
+  const refCmp = (x, y) => { const [a, b] = refKey(x), [c, d] = refKey(y); return (a - c) || (b - d); };
+  const pageOfAyah = (s, a) => window.RAFIQ_QURAN_INDEX?.pageForAyah?.(s, a) || null;
+  function ayahWordsOf(s, a) {
+    const q = window.RAFIQ_API?.quran || window.RAFIQ_QURAN || [];
+    const su = q.find?.(x => Number(x.s) === Number(s)); const v = su?.verses?.find?.(x => Number(x.a) === Number(a));
+    return v ? String(v.text).split(' ').filter(w => /[\u0621-\u064A\u0671]/.test(w)) : [];
+  }
+  function mySlips() {
+    try { return (window.RAFIQ_MEM?.getAllConfusions?.() || []).filter(c => c && c.s && c.a); } catch { return []; }
+  }
+  const rank = g => [-(g._mine ? 1 : 0), -g.n, g.ln ? 0 : 1, g.r.length > 12 ? 1 : 0, g.t === 'single' ? 1 : 0];
+  const rankCmp = (x, y) => { const a = rank(x), b = rank(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return refCmp(x.r[0], y.r[0]); };
+  function markMine(list, slips, within) {
+    for (const g of list) {
+      g._mine = slips.some(c => { const a = `${c.s}:${c.a}`; const b = c.confusedWith ? `${c.confusedWith.s}:${c.confusedWith.a}` : null; return g.r.includes(a) && (!b || g.r.includes(b)) && within(a); });
+    }
+  }
+  /* لخبطة مالهاش مجموعة: كارت صغير من الآيتين نفسهم (الفرق محسوب من النص) */
+  function slipCards(slips, groups) {
+    const out = [];
+    for (const c of slips) {
+      if (!c.confusedWith) continue;
+      const a = `${c.s}:${c.a}`, b = `${c.confusedWith.s}:${c.confusedWith.a}`;
+      if (groups.some(g => g.r.includes(a) && g.r.includes(b))) continue;
+      if (out.some(g => g.r.includes(a) && g.r.includes(b))) continue;
+      out.push({ id: 'slip-' + (c.id || a + '-' + b), r: [a, b], sh: [a, b], t: '', n: 0, _mine: true, _slip: true, src: [] });
+    }
+    return out;
+  }
+  function lcsDiff(A, B) {  // كلمات مش مشتركة في الآيتين (للخبطات اللي مالهاش مجموعة)
+    const n = norm, a = A.map(n), b = B.map(n), m = a.length, k = b.length;
+    const L = Array.from({ length: m + 1 }, () => new Array(k + 1).fill(0));
+    for (let i = m - 1; i >= 0; i--) for (let j = k - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const da = new Set(), db = new Set(); let i = 0, j = 0;
+    while (i < m && j < k) { if (a[i] === b[j]) { i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) da.add(i++); else db.add(j++); }
+    while (i < m) da.add(i++); while (j < k) db.add(j++);
+    return [da, db];
+  }
+  function ayahBox(ref, g, cur) {
+    const [s, a] = refKey(ref);
+    const ws = ayahWordsOf(s, a);
+    let w = g.w?.[ref], d = new Set(g.d?.[ref] || []);
+    if (g._slip) { w = [1, ws.length]; d = g._d?.[ref] || new Set(); }
+    let text = '';
+    if (ws.length) {
+      const [w0, w1] = w || [1, ws.length];
+      const part = ws.slice(w0 - 1, w1).map((x, i) => d.has(w0 + i) ? `<span class="rk-diff">${esc(x)}</span>` : esc(x)).join(' ');
+      text = (w0 > 1 ? '… ' : '') + part + (w1 < ws.length ? ' …' : '');
+    }
+    return `<div class="rk-gayah"><button type="button" class="rk-pos${cur === ref ? ' is-here' : ''}" data-rk-go="${esc(ref)}">${esc(surahName(s))} ${a}${cur === ref ? ' · هنا' : ''}</button><p class="rk-gtext">${text}</p></div>`;
+  }
+  function cardHtml(g, types, cur, notesById) {
+    if (g._slip) {
+      const [r1, r2] = g.r; const [s1, a1] = refKey(r1), [s2, a2] = refKey(r2);
+      const [da, db] = lcsDiff(ayahWordsOf(s1, a1), ayahWordsOf(s2, a2));
+      g._d = { [r1]: new Set([...da].map(i => i + 1)), [r2]: new Set([...db].map(i => i + 1)) };
+    }
+    const shown = (g.sh || g.r).slice();
+    if (cur && shown.includes(cur)) { shown.splice(shown.indexOf(cur), 1); shown.unshift(cur); }
+    const vis = shown.slice(0, 3);
+    const more = g.r.length - vis.length;
+    const tags = [g._mine ? '<span class="rk-tag rk-mine">اتلخبطت هنا قبل كده</span>' : '',
+      g.t ? `<span class="rk-tag rk-type">${esc(types[g.t] || TYPE_FALLBACK[g.t] || 'كلمة مختلفة')}</span>` : '',
+      g._slip ? '' : `<span class="rk-tag rk-lvl-${g.b ? 1 : 0}">${g.b ? 'أساسي' : 'تفاصيل'}</span>`].join('');
+    const ln = g.ln ? `<p class="rk-gline"><b>${esc(LINE_KIND[g.ln.k] || 'الضابط')}:</b> ${esc(g.ln.x)} <small>— ${esc(g.ln.s)}</small>${g.ln.r ? ' ' + reviewTag : ''}</p>` : '';
+    const am = (g.am || []).map(id => notesById[id]).filter(Boolean);
+    const srcN = (g.src || []).length + (am.length && !(g.src || []).some(x => /أمل ثابت/.test(x.l)) ? 1 : 0);
+    const srcs = (g.src || []).map(x => `<li>${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.l)}</a>` : esc(x.l)}${x.c ? ` <small>(${x.c})</small>` : ''}${x.r ? ' ' + reviewTag : ''}${x.t ? ' <small class="rk-muted">(مابيتحسبش في الشهرة)</small>' : ''}</li>`).join('');
+    const amHtml = am.map(n => `<li><span class="rk-gnote">${esc(n.idea)}</span>${n.review ? ' ' + reviewTag : ''} <small>— ${n.lesson ? `<a href="${esc(n.lesson)}" target="_blank" rel="noopener noreferrer">من دروس أ. أمل ثابت</a>` : 'من دروس أ. أمل ثابت'}${n.detail ? ` · ${esc(n.detail)}` : ''} <span class="rk-muted">(ملخّص بصياغتنا)</span></small></li>`).join('');
+    const box = g._slip ? '<p class="rk-foot">من لخبطاتك المسجّلة («اتلخبطت مع…») — الفرق محسوب من نص المصحف.</p>' :
+      `<details class="rk-src-box"><summary>المصادر (${srcN})</summary><ul class="rk-sources">${srcs}${amHtml}</ul>${(g.it || []).length ? `<div class="rk-actions"><button type="button" class="btn" data-rk-items="${esc(g.it.join(','))}" data-rk-cur="${esc(cur || '')}">كل التفاصيل ←</button></div>` : ''}</details>`;
+    return `<article class="rk-gcard${g._mine ? ' is-mine' : ''}" data-rk-g="${esc(g.id)}">
+      <div class="rk-gtags">${tags}</div>
+      <div class="rk-gayahs">${vis.map(r => ayahBox(r, g, cur)).join('')}</div>
+      ${more > 0 ? `<p class="rk-gmore-pos">+ ${more} ${more <= 10 ? 'مواضع' : 'موضع'} تانية: ${g.r.filter(r => !vis.includes(r)).slice(0, 12).map(r => { const [s, a] = refKey(r); return `<button type="button" class="rk-pos" data-rk-go="${esc(r)}">${esc(surahName(s))} ${a}</button>`; }).join(' ')}${more > 12 ? ' …' : ''}</p>` : ''}
+      ${ln}${box}</article>`;
+  }
+  async function notesMap(list) {
+    const ids = [...new Set(list.flatMap(g => g.am || []))];
+    const ns = await getNotes(ids).catch(() => []);
+    return Object.fromEntries(ns.map(n => [n.id, n]));
+  }
+  /* بلوك واحد: أول TOP كروت + زرار «في N متشابهات تانية …» */
+  const TOP = 2;
+  async function blockHtml(list, types, cur, where) {
+    const notesById = await notesMap(list);
+    const top = list.slice(0, TOP), rest = list.slice(TOP);
+    const label = where === 'ayah' ? 'في الآية دي' : 'في الصفحة دي';
+    return { html: `<div class="rk-gblock">${top.map(g => cardHtml(g, types, cur, notesById)).join('')}
+      ${rest.length ? `<button type="button" class="rk-gmore" data-rk-gmore>في ${rest.length} متشابهات تانية ${label} ←</button><div class="rk-gmore-list" hidden></div>` : ''}</div>`,
+      rest, notesById };
+  }
+  function wireBlock(root, rest, types, cur, notesById) {
+    wire(root);
+    root.querySelectorAll('[data-rk-items]').forEach(b => { b.onclick = () => openItems(b.dataset.rkItems.split(','), { cur: b.dataset.rkCur || '' }); });
+    const mb = root.querySelector('[data-rk-gmore]');
+    if (mb) mb.onclick = () => {
+      const box = mb.nextElementSibling; box.innerHTML = rest.map(g => cardHtml(g, types, cur, notesById)).join(''); box.hidden = false; mb.remove();
+      wire(box); box.querySelectorAll('[data-rk-items]').forEach(b => { b.onclick = () => openItems(b.dataset.rkItems.split(','), { cur: b.dataset.rkCur || '' }); });
+    };
+  }
+  async function groupsForRange(start, end) {
+    const inR = r => { const [s, a] = refKey(r); return cmp({ s, a }, start) >= 0 && cmp({ s, a }, end) <= 0; };
+    const j0 = window.RAFIQ_QURAN_INDEX?.juzForAyah?.(start.s, start.a) || 1, j1 = window.RAFIQ_QURAN_INDEX?.juzForAyah?.(end.s, end.a) || j0;
+    const out = new Map(); let types = TYPE_FALLBACK;
+    for (let j = j0; j <= j1; j++) {
+      const d = await grpJuz(j); types = d.types || types;
+      for (const [id, g] of Object.entries(d.groups)) if (!out.has(id) && g.r.some(inR)) out.set(id, { id, ...g });
+    }
+    const slips = mySlips().filter(c => inR(`${c.s}:${c.a}`));
+    const list = [...out.values()];
+    markMine(list, slips, inR);
+    const all = [...slipCards(slips, list), ...list].sort(rankCmp);
+    return { list: all, types };
+  }
+  async function groupsForPage(p) {
+    const d = await grpJuz(juzOfPage(p));
+    const list = (d.pages[p] || []).map(id => ({ id, ...d.groups[id] }));
+    const meta = window.RAFIQ_QURAN_INDEX?.pageMeta?.(p);
+    const inR = meta ? (r => { const [s, a] = refKey(r); return cmp({ s, a }, meta.start) >= 0 && cmp({ s, a }, meta.end) <= 0; }) : (() => true);
+    const slips = mySlips().filter(c => inR(`${c.s}:${c.a}`));
+    markMine(list, slips, inR);
+    return { list: [...slipCards(slips, list), ...list].sort(rankCmp), types: d.types || TYPE_FALLBACK };
+  }
+  async function groupsForAyah(s, a) {
+    const ref = `${s}:${a}`;
+    const j = window.RAFIQ_QURAN_INDEX?.juzForAyah?.(s, a) || juzOfPage(pageOfAyah(s, a) || 1);
+    const d = await grpJuz(j);
+    const list = Object.entries(d.groups).filter(([, g]) => g.r.includes(ref)).map(([id, g]) => ({ id, ...g }));
+    const slips = mySlips().filter(c => `${c.s}:${c.a}` === ref || (c.confusedWith && `${c.confusedWith.s}:${c.confusedWith.a}` === ref));
+    markMine(list, slips, () => true);
+    return { list: [...slipCards(slips, list), ...list].sort(rankCmp), types: d.types || TYPE_FALLBACK };
+  }
+  async function openPageGroups(p) {
+    p = Number(p) || window.RAFIQ_MUSHAF?.currentPage?.()?.page || 1;
+    const body = sheet(`متشابهات صفحة ${p}`, '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'الأشهر الأول · لخبطاتك قبل أي حاجة' });
+    try {
+      const { list, types } = await groupsForPage(p);
+      if (!list.length) { body.innerHTML = '<p class="rk-muted">مفيش متشابهات مسجّلة للصفحة دي.</p>'; return; }
+      const { html, rest, notesById } = await blockHtml(list, types, '', 'page');
+      body.innerHTML = html + `<p class="rk-foot">الكلمة المختلفة محسوبة من نص المصحف · «أساسي» = ذكره مصدرين مستقلين أو أكتر · ⚠ ${BADGE}</p>`;
+      wireBlock(body, rest, types, '', notesById);
+    } catch { body.innerHTML = offlineMsg(); }
+  }
+  async function openAyahGroups(s, a) {
+    const cur = `${s}:${a}`;
+    const body = sheet(`متشابهات ${surahName(s)} ${a}`, '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'الأشهر الأول · لخبطاتك قبل أي حاجة' });
+    try {
+      await loadIndex();
+      const [{ list, types }, notes] = await Promise.all([groupsForAyah(s, a), getNotes(notesForAyah(s, a)).catch(() => [])]);
+      const inCards = new Set(list.flatMap(g => g.am || []));
+      const loose = notes.filter(n => !inCards.has(n.id));
+      let html = '';
+      if (list.length) { const b = await blockHtml(list, types, cur, 'ayah'); html = b.html; body._rk = b; }
+      const notesBlock = loose.length ? `<details class="rk-fold rk-notes-fold"${list.length ? '' : ' open'}><summary>🔗 ربط من دروس أ. أمل ثابت (${loose.length})</summary>${loose.map(n => noteHtml(n, cur)).join('')}</details>` : '';
+      if (!html && !notesBlock) {
+        // احتياطي: بنود مالهاش مجموعة (نادر) → العرض القديم
+        await grpJuz(window.RAFIQ_QURAN_INDEX?.juzForAyah?.(s, a) || 1).catch(() => {});
+        const ids = itemsForAyah(s, a); if (ids.length) return openItems(ids, { cur, title: `ضوابط ${surahName(s)} ${a}` });
+        body.innerHTML = '<p class="rk-muted">مفيش ضوابط مسجّلة للآية دي.</p>'; return;
+      }
+      body.innerHTML = html + notesBlock + `<p class="rk-foot">الكلمة المختلفة محسوبة من نص المصحف · «أساسي» = ذكره مصدرين مستقلين أو أكتر · ⚠ ${BADGE}</p>
+        <div class="rk-actions"><button type="button" class="btn" data-rk-quiz="mut">🧠 اختبر نفسك (10 أسئلة)</button></div>`;
+      const b = body._rk; wireBlock(body, b?.rest || [], types, cur, b?.notesById || {});
+    } catch { body.innerHTML = offlineMsg(); }
+  }
+  /* زرار واحد في شريط أزرار الصفحة: «📌 متشابهات الصفحة (N)» */
+  function addPageButton() {
+    // تحت الصفحة (مش في شريط الأزرار): سطر هادي واحد، عشان أزرار المصحف تفضل زي ما هي
+    const verses = document.getElementById('mushafVerses'); if (!verses || !idx?.gp) return;
+    let bar = document.getElementById('rkPageGroupsRow');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'rkPageGroupsRow'; bar.className = 'rk-page-groups-row'; verses.after(bar); }
+    const p = window.RAFIQ_MUSHAF?.currentPage?.()?.page; if (!p) return;
+    let b = bar.querySelector('.rk-page-groups-btn');
+    const n = idx.gp[p] || 0;
+    if (!n) { b?.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'rk-page-groups-btn'; bar.appendChild(b); b.onclick = () => openPageGroups(window.RAFIQ_MUSHAF?.currentPage?.()?.page); }
+    b.textContent = `📌 متشابهات الصفحة دي (${n}) ←`;
   }
 
   /* ── أحكام التجويد (حفص) + «اسمع الحكم» ── */
@@ -380,14 +580,16 @@
   }
 
   /* ── في السياق: علامة على كلمات الضابط في صفحة المصحف ── */
-  function markPage() {
+  async function markPage() {
     const box = document.getElementById('mushafVerses'); if (!box || !idx) return;
+    const cp = window.RAFIQ_MUSHAF?.currentPage?.();
+    if (cp?.page) { try { await grpJuz(juzOfPage(cp.page)); } catch {} }
     box.querySelectorAll('.mushaf-word.rk-mut').forEach(el => el.classList.remove('rk-mut'));
     const seen = new Set();
     box.querySelectorAll('.mushaf-ayah[data-surah][data-ayah]').forEach(el => {
       const k = `${el.dataset.surah}:${el.dataset.ayah}`; if (seen.has(k)) return; seen.add(k);
       let marked = false;
-      for (const e of idx.mut[k] || []) {
+      for (const e of mutCache[k] || []) {
         if (e.length < 4) continue;
         for (let w = e[2]; w <= e[3]; w++) box.querySelectorAll(`.mushaf-word[data-loc="${k}:${w}"]`).forEach(x => { x.classList.add('rk-mut'); marked = true; });
       }
@@ -416,13 +618,18 @@
     if (tab === 'overview') {
       try { await loadIndex(); } catch { return; }
       if (stale()) return;
-      const ids = itemsForAyah(s, a), nids = notesForAyah(s, a); if (!ids.length && !nids.length) return;
-      const [items, notes] = await Promise.all([getItems(ids).catch(() => ({})), getNotes(nids).catch(() => [])]);
+      let g = { list: [], types: TYPE_FALLBACK };
+      try { g = await groupsForAyah(s, a); } catch {}
       if (stale()) return;
-      wrap.innerHTML = (ids.length ? `<details class="rk-fold"><summary>📌 ضوابط متشابهات في الآية دي (${ids.length})</summary>${ids.map(id => items[id] ? `<button type="button" class="rk-lib-row" data-rk-open-ayah="${esc(id)}">${esc(items[id].title)}</button>` : '').join('')}</details>` : '') +
+      const inCards = new Set(g.list.flatMap(x => x.am || []));
+      const nids = notesForAyah(s, a).filter(id => !inCards.has(id));
+      if (!g.list.length && !nids.length) return;
+      const notes = await getNotes(nids).catch(() => []);
+      const blk = g.list.length ? await blockHtml(g.list, g.types, `${s}:${a}`, 'ayah') : null;
+      if (stale()) return;
+      wrap.innerHTML = (blk ? `<p class="rk-gtitle"><b>📌 متشابهات الآية دي</b></p>${blk.html}` : '') +
         (notes.length ? `<details class="rk-fold rk-notes-fold"><summary>🔗 ربط من دروس أ. أمل ثابت (${notes.length})</summary>${notes.map(n => noteHtml(n, `${s}:${a}`)).join('')}</details>` : '');
-      box.appendChild(wrap); wire(wrap);
-      wrap.querySelectorAll('[data-rk-open-ayah]').forEach(b => { b.onclick = () => openItems([b.dataset.rkOpenAyah], { cur: `${s}:${a}` }); });
+      box.appendChild(wrap); wireBlock(wrap, blk?.rest || [], g.types, `${s}:${a}`, blk?.notesById || {});
       return;
     }
     if (tab === 'tajweed') {
@@ -450,15 +657,20 @@
     if (!a1 || !a2) return;
     const [s1, y1] = a1.split(':').map(Number), [s2, y2] = a2.split(':').map(Number);
     try { await loadIndex(); } catch { return; }
-    const list = itemsForRange({ s: s1, a: y1 }, { s: s2, a: y2 });
-    const nlist = notesForRange({ s: s1, a: y1 }, { s: s2, a: y2 });
-    if (!list.length && !nlist.length) { el.hidden = true; return; }
-    const items = await getItems(list.map(x => x.id)).catch(() => ({}));
-    const notes = await getNotes(nlist.map(x => x.id)).catch(() => []);
-    el.innerHTML = (list.length ? `<details class="rk-fold"><summary>📌 ضوابط الصفحة دي (${list.length})</summary>${list.map(x => items[x.id] ? `<button type="button" class="rk-lib-row" data-rk-open-at="${esc(x.id)}" data-at="${x.s}:${x.a}">${esc(items[x.id].title)} <small>· ${esc(surahName(x.s))} ${x.a}</small></button>` : '').join('')}</details>` : '') +
-      (notes.length ? `<details class="rk-fold rk-notes-fold"><summary>🔗 ربط الصفحة دي من دروس أ. أمل ثابت (${notes.length})</summary>${notes.map(n => noteHtml(n, `${nlist.find(x => x.id === n.id)?.s}:${nlist.find(x => x.id === n.id)?.a}`)).join('')}</details>` : '');
-    el.hidden = false; wire(el);
-    el.querySelectorAll('[data-rk-open-at]').forEach(b => { b.onclick = () => openItems([b.dataset.rkOpenAt], { cur: b.dataset.at }); });
+    const start = { s: s1, a: y1 }, end = { s: s2, a: y2 };
+    const nlist = notesForRange(start, end);
+    let g = { list: [], types: TYPE_FALLBACK };
+    try { g = await groupsForRange(start, end); } catch {}
+    const inCards = new Set(g.list.flatMap(x => x.am || []));
+    const nl = nlist.filter(x => !inCards.has(x.id));
+    if (!g.list.length && !nl.length) { el.hidden = true; return; }
+    const notes = await getNotes(nl.map(x => x.id)).catch(() => []);
+    let blk = null;
+    if (g.list.length) blk = await blockHtml(g.list, g.types, '', 'page');
+    el.innerHTML = (blk ? `<p class="rk-gtitle"><b>📌 متشابهات الصفحة دي</b> <small class="rk-muted">(الأشهر الأول)</small></p>${blk.html}` : '') +
+      (notes.length ? `<details class="rk-fold rk-notes-fold"><summary>🔗 ربط الصفحة دي من دروس أ. أمل ثابت (${notes.length})</summary>${notes.map(n => noteHtml(n, `${nl.find(x => x.id === n.id)?.s}:${nl.find(x => x.id === n.id)?.a}`)).join('')}</details>` : '');
+    el.hidden = false;
+    wireBlock(el, blk?.rest || [], g.types, '', blk?.notesById || {});
   }
 
   /* ── لوحة ورش: «أصول ورش من الدرر اللوامع» ── */
@@ -471,8 +683,8 @@
 
   function bindTap() { const b = document.getElementById('mushafVerses'); if (b && !b.dataset.rkTap) { b.dataset.rkTap = '1'; b.addEventListener('click', onPageTap, true); } }
   function init() {
-    loadIndex().then(markPage).catch(() => {});
-    window.addEventListener('rafiq-mushaf-page-rendered', () => { if (idx) markPage(); else loadIndex().then(markPage).catch(() => {}); addWarshUsulEntry(); });
+    loadIndex().then(() => { markPage(); addPageButton(); }).catch(() => {});
+    window.addEventListener('rafiq-mushaf-page-rendered', () => { if (idx) { markPage(); addPageButton(); } else loadIndex().then(() => { markPage(); addPageButton(); }).catch(() => {}); addWarshUsulEntry(); });
     window.addEventListener('rafiq-warsh-rendered', () => { markPage(); addWarshUsulEntry(); });
     bindTap();
     addWarshUsulEntry();
@@ -497,7 +709,7 @@
     if (b.id === 'creditsBtnAbout') document.getElementById('aboutClose')?.click();
     openCredits();
   });
-  window.RAFIQ_KNOW = { openCredits, loadIndex, mutForAyah, notesForAyah, hasAyahKnowledge, itemsForAyah, itemsForRange, openAyah, openItems, openLibrary, openRule, openTajweedLibrary, openWarshUsul, openQuiz, decorateStudy, fillRange, tajForAyah, markPage, closeSheet, stopAudio, _state: () => ({ idx: !!idx, audio }) };
+  window.RAFIQ_KNOW = { openCredits, loadIndex, mutForAyah, notesForAyah, hasAyahKnowledge, itemsForAyah, itemsForRange, openAyah, openAyahGroups, openPageGroups, groupsForPage, groupsForAyah, groupsForRange, openItems, openLibrary, openRule, openTajweedLibrary, openWarshUsul, openQuiz, decorateStudy, fillRange, tajForAyah, markPage, closeSheet, stopAudio, _state: () => ({ idx: !!idx, audio }) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // #mushafVerses ممكن يتعمل بعد التحميل
   window.addEventListener('rafiq-mushaf-page-rendered', bindTap);

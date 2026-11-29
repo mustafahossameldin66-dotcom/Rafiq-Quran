@@ -149,6 +149,37 @@ try {
   swk.includes("'./js/rafiq-knowledge.js'") && swk.includes("'./data/knowledge/index.json'") && swk.includes("'./data/tajweed/rules.json'") && !/Husary_128kbps/.test(swk) ? ok('sw: knowledge index + tajweed rules precached, audio not precached') : bad('sw knowledge', 'precache list');
 } catch (e) { bad('29 Nov (d) knowledge', String(e.message || e)); }
 
+// 29 نوفمبر (و): تنظيم المتشابهات — كارت لكل مجموعة، الأشهر الأول، التبيان مابيتحسبش، بيانات لكل جزء
+try {
+  const ki = JSON.parse(fs.readFileSync(path.join(root, 'data', 'knowledge', 'index.json'), 'utf8'));
+  const gf = Object.values(ki.files.groups || {});
+  const G = {}; let pagesOk = true, sizeOk = gf.length === 30;
+  for (const f of gf) {
+    const fp = path.join(root, 'data', 'knowledge', f.file);
+    if (!fs.existsSync(fp) || fs.statSync(fp).size !== f.bytes) { sizeOk = false; continue; }
+    const d = JSON.parse(fs.readFileSync(fp, 'utf8'));
+    Object.assign(G, d.groups);
+    for (const [p, lst] of Object.entries(d.pages)) {
+      for (let i = 1; i < lst.length; i++) if (d.groups[lst[i]].n > d.groups[lst[i - 1]].n) pagesOk = false;  // مترتبة بالشهرة
+    }
+  }
+  const gs = Object.values(G);
+  const TYPES = new Set(['add', 'letter', 'order', 'end', 'word', 'same', 'single']);
+  const tibOnly = gs.filter(g => g.src.length && g.src.every(x => x.t));
+  const raw = gf.map(f => fs.readFileSync(path.join(root, 'data', 'knowledge', f.file), 'utf8')).join('');
+  (sizeOk && gs.length > 2000 && pagesOk && gs.every(g => TYPES.has(g.t) && (g.sh || g.r).every(r => g.w[r] || !(g.sh || []).length)) && gs.every(g => g.b === (g.n >= 2 ? 1 : 0)))
+    ? ok('Mutashabihat groups: 30 juz files, pages ranked by independent sources, level أساسي = ≥2 sources, known diff types', `${gs.length} groups / ${gs.filter(g => g.b).length} أساسي`) : bad('groups data', JSON.stringify({ sizeOk, n: gs.length, pagesOk }));
+  (tibOnly.length > 0 && tibOnly.every(g => g.n === 0 && g.b === 0) && gs.every(g => !g.ln || (g.ln.s && g.ln.x)) && !raw.includes('وعلامات') && !/مصطفى(?! (آيدين|متولي))/.test(raw.replace(/أحمد مصطفى|محمد مصطفى/g, '')))
+    ? ok('«التبيان» never counts toward شهرة (Tibyan-only groups = تفاصيل, n=0); every ضابط line has a named source; no «وعلامات», no user name', `${tibOnly.length} Tibyan-only`) : bad('groups rules', 'Tibyan counted / unsourced line / excluded content');
+  const notes = JSON.parse(fs.readFileSync(path.join(root, 'data', 'knowledge', 'notes-amal.json'), 'utf8')).notes;
+  const aud = Object.entries(notes).filter(([id]) => id.startsWith('amal-a-'));
+  (aud.length >= 100 && notes['amal-a-072']?.review === true && aud.every(([, n]) => n.source === 'من دروس أ. أمل ثابت' && !/PTT-|\.ogg|\.opus|\.mp3/i.test(JSON.stringify(n))))
+    ? ok('Amal audio ideas integrated as summaries (no audio files/names), amal-a-072 «قيد المراجعة»', `${aud.length} ideas, ${gs.reduce((k, g) => k + (g.am || []).length, 0)} attached to cards`) : bad('Amal audio ideas', String(aud.length));
+  const kj = fs.readFileSync(path.join(root, 'js', 'rafiq-knowledge.js'), 'utf8');
+  (/في \$\{rest\.length\} متشابهات تانية/.test(kj) && /const TOP = 2;/.test(kj) && /getAllConfusions/.test(kj) && /rk-page-groups-row/.test(kj))
+    ? ok('UI: top 2 cards + one «في N متشابهات تانية…» button, user slips first, page button in the mushaf') : bad('groups UI', 'rafiq-knowledge.js');
+} catch (e) { bad('29 Nov (f) groups', String(e.message || e)); }
+
 // 29 نوفمبر (ج): ورش للقرآن كله + «اسمع الفرق» + الحفظ حفص بس
 try {
   const wm = JSON.parse(fs.readFileSync(path.join(root, 'data', 'warsh', 'meta.json'), 'utf8')).meta;

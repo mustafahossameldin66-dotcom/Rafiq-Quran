@@ -3431,3 +3431,31 @@ html[data-theme="light"] .rk-sheet-card { background: #fbf8f0; color: #1d2433; }
 .rk-note-item .rk-note-src { font-size: .82rem; margin: .35rem 0 0; color: var(--muted, inherit); }
 .rk-note-item .rk-note-src a { color: inherit; text-decoration: underline; }
 .rk-credits-group[data-cg="apps"] li { line-height: 1.6; }
+/* 29 نوفمبر — كارت واحد لكل مجموعة متشابهات (الآيات جنب بعض + الكلمة المختلفة ملوّنة + سطر ضابط واحد + المصادر مقفولة) */
+.rk-gblock { display: grid; gap: 10px; }
+.rk-gcard { box-sizing: border-box; border: 1px solid rgba(233,205,112,.16); border-radius: 14px; padding: 10px 12px; background: rgba(255,255,255,.03); min-width: 0; }
+.rk-gcard.is-mine { border-color: rgba(232,126,126,.5); }
+.rk-gtags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.rk-tag.rk-lvl-1 { border-color: rgba(143,216,255,.55); color: #bfe6ff; opacity: 1; }
+.rk-tag.rk-mine { border-color: rgba(232,126,126,.6); color: #ffc9c9; opacity: 1; }
+.rk-gayahs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.rk-gayah { min-width: 0; padding: 8px; border-radius: 11px; background: rgba(1,13,9,.4); border: 1px solid rgba(255,255,255,.07); }
+.rk-gayah .rk-pos { font-size: 11.5px; padding: 2px 8px; margin-bottom: 4px; }
+.rk-gtext { margin: 0; font: 400 18px/1.9 Amiri, serif; overflow-wrap: anywhere; }
+.rk-gtext .rk-diff { color: #ffe39b; background: rgba(232,126,126,.26); border-radius: 5px; padding: 0 3px; }
+.rk-gmore-pos { font-size: 12px; opacity: .75; margin: 6px 0 0; }
+.rk-gline { margin: 8px 0 0; color: #f5d98a; line-height: 1.8; overflow-wrap: anywhere; }
+.rk-gline small { color: var(--muted, inherit); opacity: .8; }
+.rk-gcard .rk-src-box { margin-top: 8px; }
+.rk-gmore { width: 100%; font: inherit; font-size: 14px; padding: 10px 12px; border-radius: 12px; cursor: pointer; color: inherit; background: rgba(143,216,255,.08); border: 1px dashed rgba(143,216,255,.45); }
+.rk-gmore-list { display: grid; gap: 10px; }
+.rk-gnote { font-size: 13px; margin: 6px 0 0; line-height: 1.7; }
+html[data-theme="light"] .rk-gcard, body.light .rk-gcard { background: rgba(0,0,0,.025); border-color: rgba(120,90,20,.2); }
+html[data-theme="light"] .rk-gayah, body.light .rk-gayah { background: rgba(0,0,0,.03); }
+html[data-theme="light"] .rk-gline { color: #7a5600; }
+html[data-theme="light"] .rk-gtext .rk-diff { color: #8a1c1c; background: rgba(232,126,126,.22); }
+html[data-theme="light"] .rk-tag.rk-lvl-1 { color: #1d5a80; }
+html[data-theme="light"] .rk-tag.rk-mine { color: #8a1c1c; }
+.rk-gtitle { margin: 4px 0 8px; font-size: .95rem; }
+.rk-page-groups-row { display: flex; justify-content: center; margin: 6px 0 2px; }
+.rk-page-groups-btn { font: inherit; font-size: 13.5px; color: inherit; opacity: .85; background: none; border: 0; border-bottom: 1px dashed rgba(143,216,255,.5); padding: 4px 2px; cursor: pointer; }

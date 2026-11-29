@@ -149,7 +149,7 @@ export async function run({ browser, url, check }) {
       const v = document.getElementById('view-quran');
       return [...v.querySelectorAll('button,select,input:not([type=hidden]),summary')].filter(e => {
         const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
-        return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden],[aria-hidden="true"],.mushaf-index') && !(e.closest('details:not([open])') && e.tagName !== 'SUMMARY') && e.id !== 'mushafRetryFontBtn';
+        return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden],[aria-hidden="true"],.mushaf-index') && !(e.closest('details:not([open])') && e.tagName !== 'SUMMARY') && e.id !== 'mushafRetryFontBtn' && !e.closest('.rk-page-groups-row'); // سطر المتشابهات تحت الصفحة مش زرار في الشريط
       }).map(e => e.id || e.tagName);
     });
     check('Mushaf still shows only 7 visible controls (no new toolbar button)', vis.length === 7, vis.join(','));

@@ -17,6 +17,7 @@ const MOCK = () => {
 export async function run({ browser, url, check }) {
   const K = p => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/knowledge', p), 'utf8'));
   const idx = K('index.json');
+  idx.mut = Object.assign({}, ...Object.values(idx.files.groups || {}).map(f => K(f.file).mut || {}));  // 29/11: علامات الكلمات اتنقلت لملفات الأجزاء
   const mut = Object.assign({}, ...idx.files.mutShards.map(f => K(f.file).items));
   const taj = K('tajweed.json');
   const qz = { questions: Object.values(idx.files.quizzes).flatMap(f => K(f.file).questions) };
@@ -50,21 +51,50 @@ export async function run({ browser, url, check }) {
   check('Marker is one calm style (dashed underline only)', style === 'dashed', style);
 
   await page.evaluate(() => document.querySelector('#mushafVerses .mushaf-word[data-loc="4:57:12"]').click());
-  await page.waitForSelector('#rkSheet .rk-item, #rkSheet .rk-fold', { timeout: 6000 });
+  await page.waitForSelector('#rkSheet .rk-gcard', { timeout: 8000 });
   await page.waitForTimeout(300);
   const sh = await page.evaluate(() => {
-    const s = document.getElementById('rkSheet');
-    return { title: s.querySelector('.rk-title').textContent, folds: s.querySelectorAll('.rk-body > .rk-fold').length, open: s.querySelectorAll('.rk-body > .rk-fold[open]').length, text: s.textContent };
+    const s = document.getElementById('rkSheet'); const c = s.querySelector('.rk-gcard');
+    return { title: s.querySelector('.rk-title').textContent, cards: [...s.querySelectorAll('.rk-gcard')].filter(x => !x.closest('[hidden]')).length,
+      more: s.querySelector('[data-rk-gmore]')?.textContent || '', ayahs: c.querySelectorAll('.rk-gayah').length, here: c.querySelectorAll('.rk-pos.is-here').length,
+      diff: s.querySelectorAll('.rk-gtext .rk-diff').length, type: c.querySelector('.rk-type')?.textContent || '', lvl: c.querySelector('.rk-lvl-1,.rk-lvl-0')?.textContent || '',
+      srcSum: c.querySelector('.rk-src-box > summary')?.textContent || '', srcOpen: c.querySelector('.rk-src-box')?.open, badge: s.querySelector('.rk-foot')?.textContent || '' };
   });
-  check('Tap on a marked word opens the ضوابط sheet for that ayah (collapsed list when several)', /النساء 57/.test(sh.title) && (sh.folds === 0 || sh.open === 0), JSON.stringify({ title: sh.title, folds: sh.folds, open: sh.open }));
-  await page.evaluate(() => document.querySelector('#rkSheet .rk-body > .rk-fold > summary')?.click());
-  await page.waitForTimeout(200);
-  const item = await page.evaluate(() => { const f = document.querySelector('#rkSheet .rk-fold[open]') || document.querySelector('#rkSheet .rk-body'); return { pos: f.querySelectorAll('.rk-pos').length, here: f.querySelectorAll('.rk-pos.is-here').length, src: f.querySelector('.rk-src-box') ? f.querySelector('.rk-src-box').textContent : '', badge: document.querySelector('#rkSheet .rk-foot')?.textContent || '' }; });
-  check('ضابط shows all positions (current one marked «هنا»), a source box and the sheikh-review badge', item.pos >= 5 && item.here >= 1 && item.src.length > 10 && /مراجعة شيخ/.test(item.badge), JSON.stringify(item).slice(0, 200));
-  await page.evaluate(() => [...document.querySelectorAll('#rkSheet .rk-fold[open] .rk-pos')].find(b => !b.classList.contains('is-here') && /^9:/.test(b.dataset.rkGo))?.click());
+  check('Tap on a marked word opens «متشابهات النساء 57»: at most 2 cards, then one «في N متشابهات تانية في الآية دي ←» button', /النساء 57/.test(sh.title) && sh.cards >= 1 && sh.cards <= 2 && (!sh.more || /^في \d+ متشابهات تانية في الآية دي ←$/.test(sh.more)), JSON.stringify(sh));
+  check('Card: ayahs side by side (current first, «هنا»), differing word coloured, type + level label, «المصادر» collapsed, sheikh-review badge', sh.ayahs >= 2 && sh.here === 1 && sh.diff >= 1 && /زيادة|حرف|تقديم|آخر الآية|كلمة|نفس اللفظ|موضع واحد/.test(sh.type) && /أساسي|تفاصيل/.test(sh.lvl) && /^المصادر \(\d+\)$/.test(sh.srcSum) && sh.srcOpen === false && /مراجعة شيخ/.test(sh.badge), JSON.stringify(sh));
+  if (sh.more) {
+    await page.evaluate(() => document.querySelector('#rkSheet [data-rk-gmore]').click());
+    const ex = await page.evaluate(() => ({ btn: !!document.querySelector('#rkSheet [data-rk-gmore]'), cards: document.querySelectorAll('#rkSheet .rk-gmore-list .rk-gcard').length }));
+    check('«في N متشابهات تانية…» expands the rest in place (button disappears)', !ex.btn && ex.cards >= 1, JSON.stringify(ex));
+  }
+  await page.evaluate(() => document.querySelector('#rkSheet .rk-gcard .rk-src-box [data-rk-items]')?.closest('details')?.setAttribute('open', ''));
+  await page.evaluate(() => document.querySelector('#rkSheet .rk-gcard .rk-src-box [data-rk-items]')?.click());
+  await page.waitForSelector('#rkSheet .rk-item', { timeout: 8000, state: 'attached' });
+  const det = await page.evaluate(() => ({ items: document.querySelectorAll('#rkSheet .rk-item').length, src: document.querySelectorAll('#rkSheet .rk-src-box').length }));
+  check('«كل التفاصيل ←» opens the full source entries for the card', det.items >= 1 && det.src >= 1, JSON.stringify(det));
+  await page.evaluate(() => window.RAFIQ_KNOW.openAyah(4, 57));
+  await page.waitForSelector('#rkSheet .rk-gcard', { timeout: 8000 });
+  await page.evaluate(() => [...document.querySelectorAll('#rkSheet .rk-gcard .rk-pos')].find(b => !b.classList.contains('is-here') && !/^4:/.test(b.dataset.rkGo))?.click());
   await page.waitForTimeout(900);
   const jumped = await page.evaluate(() => ({ sheet: !!document.getElementById('rkSheet'), page: window.RAFIQ_MUSHAF.currentPage().page }));
-  check('Tapping a position closes the sheet and jumps to that mushaf page (التوبة)', !jumped.sheet && jumped.page >= 187 && jumped.page <= 208, JSON.stringify(jumped));
+  check('Tapping an ayah in a card closes the sheet and jumps to that mushaf page', !jumped.sheet && jumped.page !== 87, JSON.stringify(jumped));
+
+  // صفحة المصحف: زرار واحد «📌 متشابهات الصفحة (N)» → أول 2 بس + «في N متشابهات تانية في الصفحة دي ←»
+  await go(87);
+  const pb = await page.evaluate(() => document.querySelector('.rk-page-groups-btn')?.textContent || '');
+  await page.evaluate(() => document.querySelector('.rk-page-groups-btn')?.click());
+  await page.waitForSelector('#rkSheet .rk-gcard', { timeout: 8000 });
+  const pg = await page.evaluate(() => { const s = document.getElementById('rkSheet'); const cs = [...s.querySelectorAll('.rk-gblock > .rk-gcard')]; return { title: s.querySelector('.rk-title').textContent, top: cs.length, more: s.querySelector('[data-rk-gmore]')?.textContent || '', ns: cs.map(c => c.querySelector('.rk-lvl-1') ? 1 : 0) }; });
+  const n87 = Number((pb.match(/\((\d+)\)/) || [])[1] || 0);
+  check('Calm line under the page «📌 متشابهات الصفحة دي (N) ←» → top 2 cards + «في N-2 متشابهات تانية في الصفحة دي ←»', n87 > 2 && /صفحة 87/.test(pg.title) && pg.top === 2 && pg.more === `في ${n87 - 2} متشابهات تانية في الصفحة دي ←`, JSON.stringify({ pb, pg }));
+  await page.evaluate(() => window.RAFIQ_KNOW.closeSheet());
+  // لخبطة المستخدم بتيجي الأول
+  await page.evaluate(() => window.RAFIQ_MEM.recordConfusion({ s: 4, a: 57, type: 'confused', confusedWith: { s: 4, a: 122 } }));
+  await page.evaluate(() => window.RAFIQ_KNOW.openAyah(4, 57));
+  await page.waitForSelector('#rkSheet .rk-gcard', { timeout: 8000 });
+  const mine = await page.evaluate(() => { const c = document.querySelector('#rkSheet .rk-gcard'); return { mine: c.classList.contains('is-mine'), tag: c.querySelector('.rk-mine')?.textContent || '', refs: [...c.querySelectorAll('.rk-gayah .rk-pos')].map(b => b.dataset.rkGo) }; });
+  check('User\'s own «اتلخبطت مع…» slip comes first, marked «اتلخبطت هنا قبل كده»', mine.mine && /اتلخبطت هنا/.test(mine.tag) && mine.refs.includes('4:122'), JSON.stringify(mine));
+  await page.evaluate(() => { const c = (window.RAFIQ_MEM.getAllConfusions() || []).find(x => x.s === 4 && x.a === 57); if (c) window.RAFIQ_MEM.removeConfusion(c.id); window.RAFIQ_KNOW.closeSheet(); });
 
   // back button closes the sheet
   await page.evaluate(() => window.RAFIQ_KNOW.openAyah(4, 57));
@@ -82,10 +112,10 @@ export async function run({ browser, url, check }) {
     const v = document.getElementById('view-quran');
     return [...v.querySelectorAll('button,select,input:not([type=hidden]),summary')].filter(e => {
       const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
-      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden],[aria-hidden="true"],.mushaf-index,#mushafVerses,.ayah-action-bar,#mushafAyahBar') && !(e.closest('details:not([open])') && e.tagName !== 'SUMMARY') && e.id !== 'mushafRetryFontBtn';
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.closest('[hidden],[aria-hidden="true"],.mushaf-index,#mushafVerses,.ayah-action-bar,#mushafAyahBar') && !(e.closest('details:not([open])') && e.tagName !== 'SUMMARY') && e.id !== 'mushafRetryFontBtn' && !e.closest('.rk-page-groups-row'); // سطر المتشابهات تحت الصفحة مش زرار في الشريط
     }).length;
   });
-  check('Ayah tap bar shows «📌 ضابط» when the ayah has one; visible mushaf controls stay 7', barBtn && visible === 7, `bar=${barBtn} visible=${visible}`);
+  check('Ayah tap bar shows «📌 ضابط» when the ayah has one; visible mushaf toolbar controls stay 7 (the calm «متشابهات الصفحة دي» line under the page is not a toolbar button)', barBtn && visible === 7, `bar=${barBtn} visible=${visible}`);
 
   // ayah study panel: overview + tajweed
   await page.evaluate(() => window.openAyahStudy(2, 7));
@@ -175,8 +205,8 @@ export async function run({ browser, url, check }) {
   await page.evaluate(() => { window.RAFIQ_MEM.setPlanPreset({ unit: 'ayahs', amount: 3, startSurah: 4, startAyah: 56 }); });
   await goto(page, 'home');
   await page.waitForTimeout(900);
-  const nd = await page.evaluate(() => { const el = document.querySelector('[data-today-step="new"] .rk-page-dawabit'); return el ? { hidden: el.hidden, open: el.querySelector('details')?.open, rows: el.querySelectorAll('.rk-lib-row').length, sum: el.querySelector('summary')?.textContent } : null; });
-  check('«النهارده» new-hifz step (النساء 56–58) shows collapsed «📌 ضوابط الصفحة دي»', nd && !nd.hidden && nd.open === false && nd.rows >= 1 && /ضوابط الصفحة دي/.test(nd.sum), JSON.stringify(nd));
+  const nd = await page.evaluate(() => { const el = document.querySelector('[data-today-step="new"] .rk-page-dawabit'); return el ? { hidden: el.hidden, title: el.querySelector('.rk-gtitle')?.textContent || '', top: el.querySelectorAll('.rk-gblock > .rk-gcard').length, more: el.querySelector('[data-rk-gmore]')?.textContent || '', diff: el.querySelectorAll('.rk-diff').length } : null; });
+  check('«النهارده» new-hifz step (النساء 56–58): «📌 متشابهات الصفحة دي» with the top 2 cards + one «في N متشابهات تانية…» button', nd && !nd.hidden && /متشابهات الصفحة دي/.test(nd.title) && nd.top >= 1 && nd.top <= 2 && nd.diff >= 1 && (nd.top < 2 || /^في \d+ متشابهات تانية في الصفحة دي ←$/.test(nd.more)), JSON.stringify(nd));
   await page.evaluate(() => { window.RAFIQ_MEM.setPlanPreset({ unit: 'ayahs', amount: 3, startSurah: 111, startAyah: 1 }); });
   await goto(page, 'quran'); await goto(page, 'home');
   await page.waitForTimeout(700);
@@ -240,7 +270,7 @@ export async function run({ browser, url, check }) {
   const nt = await page.evaluate(() => { const b = document.getElementById('rkSheet'); const it = b.querySelector('.rk-note-item'); return { fold: b.querySelector('.rk-notes-fold summary')?.textContent || '', idea: it.querySelector('.rk-rule')?.textContent || '', link: it.querySelector('.rk-note-src a')?.getAttribute('href') || '', tgt: it.querySelector('.rk-note-src a')?.target, txt: it.querySelector('.rk-note-src')?.textContent || '' }; });
   check('Ayah 2:84 sheet: «🔗 ربط من دروس أ. أمل ثابت» with the note, source line + lesson link in a new tab', /أمل ثابت/.test(nt.fold) && nt.idea.length > 10 && /youtube\.com/.test(nt.link) && nt.tgt === '_blank' && /من دروس أ\. أمل ثابت/.test(nt.txt), JSON.stringify(nt).slice(0, 300));
   await page.evaluate(() => window.RAFIQ_KNOW.closeSheet());
-  const st2 = await page.evaluate(async () => { const box = document.createElement('div'); document.body.appendChild(box); const k = Object.keys((await window.RAFIQ_KNOW.loadIndex()).notes).find(k => !window.RAFIQ_KNOW.mutForAyah(...k.split(':').map(Number)).length); const [s, a] = k.split(':').map(Number); await window.RAFIQ_KNOW.decorateStudy(box, 'overview', s, a); const r = { k, fold: box.querySelector('.rk-notes-fold') ? box.querySelector('.rk-notes-fold summary').textContent : '', open: box.querySelector('.rk-notes-fold')?.open, has: window.RAFIQ_KNOW.hasAyahKnowledge(s, a) }; box.remove(); return r; });
+  const st2 = await page.evaluate(async () => { const box = document.createElement('div'); document.body.appendChild(box); const ks = Object.keys((await window.RAFIQ_KNOW.loadIndex()).notes); let k = null; for (const x of ks) { const [s0, a0] = x.split(':').map(Number); if (!(await window.RAFIQ_KNOW.groupsForAyah(s0, a0)).list.length) { k = x; break; } } const [s, a] = k.split(':').map(Number); await window.RAFIQ_KNOW.decorateStudy(box, 'overview', s, a); const r = { k, fold: box.querySelector('.rk-notes-fold') ? box.querySelector('.rk-notes-fold summary').textContent : '', open: box.querySelector('.rk-notes-fold')?.open, has: window.RAFIQ_KNOW.hasAyahKnowledge(s, a) }; box.remove(); return r; });
   check('«دراسة الآية» → نظرة عامة: an ayah with only a ربط note shows a collapsed «🔗 ربط من دروس أ. أمل ثابت» fold', /أمل ثابت/.test(st2.fold) && st2.open === false && st2.has === true, JSON.stringify(st2));
   check('no uncaught JavaScript errors (knowledge v3)', page.jsErrors.length === 0, page.jsErrors.join(' | '));
   await page.close();

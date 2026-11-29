@@ -250,7 +250,8 @@ export async function run({ browser, url, check }) {
   await finishOnboarding(p3);
   await goto(p3, 'quran');
   await p3.evaluate(() => window.RAFIQ_MUSHAF.goToPage(603));
-  await p3.waitForFunction(() => document.querySelector('#mushafVerses .mushaf-page-lines.is-qpc-v2 .mushaf-word') && window.RAFIQ_MUSHAF.currentPage().page === 603, null, { timeout: 10000 }).catch(() => {});
+  await p3.waitForFunction(() => document.querySelector('#mushafVerses .mushaf-page-lines.is-qpc-v2 .mushaf-word') && window.RAFIQ_MUSHAF.currentPage().page === 603, null, { timeout: 30000 }).catch(() => {});  // 30s: تحت حمل التشغيل الكامل الصفحة بتتأخر
+  await p3.waitForTimeout(500);
   const qpcMode = await p3.evaluate(() => !!document.querySelector('#mushafVerses .mushaf-page-lines.is-qpc-v2'));
   const qSnap = () => p3.evaluate(() => [...document.querySelectorAll('#mushafVerses .mushaf-word[data-loc]')].map(w => w.dataset.loc + '|' + w.innerHTML).join('\n'));
   const q0 = await qSnap();
@@ -265,7 +266,8 @@ export async function run({ browser, url, check }) {
   check('QPC page-font mode: the flip replaces every word glyph with the official Warsh word, hides the Hafs ayah-end glyphs and adds none of its own text', qpcMode && q1.flipped.length > 10 && q1.flipped.every(([l, t]) => t === data.words[l].w) && q1.ends > 0 && q1.endHidden && q1.rest === 0, JSON.stringify({ qpcMode, n: q1.flipped.length, ends: q1.ends, rest: q1.rest }));
   await p3.click('#warshFlipBtn').catch(() => {});
   await p3.waitForTimeout(600);
-  check('QPC page-font mode: back to Hafs restores byte-identical glyph spans', (await qSnap()) === q0 && q0.length > 0);
+  const qB = await qSnap(); const dlq = qB.split('\n').filter((l, i) => l !== q0.split('\n')[i]);
+  check('QPC page-font mode: back to Hafs restores byte-identical glyph spans', qB === q0 && q0.length > 0, dlq.slice(0, 2).join(' || ').slice(0, 300) + ' / ' + q0.split('\n').filter((l, i) => l !== qB.split('\n')[i]).slice(0, 2).join(' || ').slice(0, 300));
   check('QPC mode: no JS errors', p3.jsErrors.length === 0, p3.jsErrors.join(' | ').slice(0, 300));
   await p3.context().close();
 }

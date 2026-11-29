@@ -267,6 +267,115 @@ if os.path.exists(NOTES_F):
         notes_out[n['id']] = rec
         for a in dict.fromkeys(anchors): notes_idx[a].append(n['id'])
     files['notes'] = dump('notes-amal.json', {'credit': 'من دروس أ. أمل ثابت', 'notes': notes_out})
+# أفكار الربط من تسجيلات دروس أ. أمل ثابت (amal-thabet-audio-v1.json): ملخّصة بصياغتنا — مفيش صوت ولا نص من الدرس.
+# key_phrase موجود في 80 فكرة بس؛ الـ 33 القديمة من غير مفتاح (مش بنألّف مفتاح من عندنا). «منخفضة» بتتخبّى، «متوسطة»/«قيد المراجعة» → قيد المراجعة.
+AUDIO_F = os.path.join(C, 'amal-thabet-audio-v1.json')
+audio_ideas = []
+if os.path.exists(AUDIO_F):
+    import re as _re
+    for x in json.load(open(AUDIO_F, encoding='utf-8'))['items']:
+        if x.get('confidence') == 'منخفضة' and 'قيد المراجعة' not in (x.get('flags') or []): continue  # amal-a-072: بيظهر «قيد المراجعة»
+        s_ = int(x['surah']); a0, a1 = int(x['ayah_from']), int(x.get('ayah_to') or x['ayah_from'])
+        anchor_ = f'{s_}:{a0}'
+        if anchor_ not in page_of: continue
+        rel = [r for r in (f'{int(z[0])}:{int(z[1])}' if isinstance(z, list) else str(z).strip() for z in x.get('related_ayahs') or []) if r in page_of]
+        detail = _re.sub(r'،?\s*ملف\s+\S+', '', x.get('source_detail') or '').replace('( ', '(').strip()
+        rec = {'ref': f'{s_}:{a0}' + (f'-{a1}' if a1 != a0 else ''), 'idea': x['idea_summary'], 'key': x.get('key_phrase'),
+               'source': 'من دروس أ. أمل ثابت', 'detail': detail, 'lesson': 'https://www.youtube.com/@املثابت', 'audio': True}
+        if rel: rec['pairs'] = [pos(r) for r in rel]
+        if x.get('confidence') == 'متوسطة' or 'قيد المراجعة' in (x.get('flags') or []): rec['review'] = True
+        notes_out[x['id']] = rec
+        notes_idx[anchor_].append(x['id'])
+        audio_ideas.append({'id': x['id'], 'refs': [f'{s_}:{a}' for a in range(a0, a1 + 1)] + rel, 'rel': rel, 'type': x.get('type', ''), 'rec': rec})
+    files['notes'] = dump('notes-amal.json', {'credit': 'من دروس أ. أمل ثابت', 'notes': notes_out})
 idx['notes'] = dict(notes_idx); idx['counts']['notes'] = len(notes_out); idx['counts']['notesAyahs'] = len(notes_idx)
+idx['counts']['notesAudio'] = len(audio_ideas)
+
+# ── مجموعات المتشابهات (الكارت الواحد لكل مجموعة) — tools/knowledge_groups.py ──
+import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import knowledge_groups as KG
+Qd = json.load(open(os.path.join(ROOT, 'quran-uthmani.json'), encoding='utf-8'))
+words_of = {(su['s'], v['a']): [w for w in v['text'].split(' ') if KG.LET.search(w)] for su in Qd for v in su['verses']}
+grp_items = {k: v for k, v in items.items()}
+G, split_log = KG.build_groups(grp_items, page_of, names, words_of, juz_of_page)
+# ربط أفكار أ. أمل (اللي فيها آيات متشابهة) + ملاحظاتها اللي فيها pair_refs بالمجموعة اللي فيها نفس الآيات
+by_ref = collections.defaultdict(set)
+for gi, g in enumerate(G):
+    for r in g['refs']: by_ref[r].add(gi)
+def attach(note_id, own, rel):
+    cand = collections.Counter()
+    for r in own:
+        for gi in by_ref.get(r, ()): cand[gi] += 1
+    best = [(gi, sum(1 for r in rel if r in G[gi]['refs'])) for gi in cand]
+    best = [b for b in best if b[1] >= 1]
+    if not best: return False
+    gi = sorted(best, key=lambda b: (-b[1], len(G[b[0]]['refs'])))[0][0]
+    G[gi]['amal'].append(note_id); return True
+unattached = []
+for x in audio_ideas:
+    if not x['rel']: continue
+    if not attach(x['id'], x['refs'][:len(x['refs']) - len(x['rel'])], x['rel']):
+        unattached.append(x)
+for nid, n in notes_out.items():
+    if n.get('audio') or not n.get('pairs'): continue
+    s_ = n['ref'].split(':')[0] if ':' in n['ref'] else None
+    try:
+        own = []
+        for part in str(n['ref']).split(','):
+            part = part.strip(); part = part if ':' in part else f'{s_}:{part}'
+            su, ay = part.split(':'); a0 = int(ay.split('-')[0]); a1 = int(ay.split('-')[-1]); own += [f'{int(su)}:{a}' for a in range(a0, a1 + 1)]
+    except Exception: continue
+    attach(nid, own, [p['ref'] for p in n['pairs']])
+# أفكار «تفريق/ضبط متشابه» اللي مالقيناش لها مجموعة → مجموعة صغيرة لوحدها (الآيات من الفكرة نفسها)
+SIM_TYPES = ('تفريق متشابه', 'ضابط متشابه', 'متشابه لفظي', 'ضبط لفظ', 'عدّ وتكرار')
+syn = {}
+for x in unattached:
+    if x['type'] in SIM_TYPES and 2 <= len(set(x['refs'])) <= 8:
+        syn['amal:' + x['id']] = {'variants': [{'positions': [{'ref': r} for r in dict.fromkeys(x['rel'] + x['refs'][:1])]}], 'sources': [{'name': 'أ. أمل ثابت', 'type': 'teacher_lessons'}]}
+if syn:
+    G2, _ = KG.build_groups(syn, page_of, names, words_of, juz_of_page)
+    for g in G2:
+        g['amal'] = [i[5:] for i in g['items']]; g['items'] = []; g['n'] = 1; g['keys'] = ['amal']
+    G += G2
+# ترتيب ثابت + ids + سطر الضابط + المصادر
+def gkey(g): return tuple(map(int, g['refs'][0].split(':')))
+G.sort(key=gkey)
+grp_out = {}; pages_g = collections.defaultdict(list); type_ct = collections.Counter(); lvl_ct = collections.Counter(); line_ct = collections.Counter()
+for n_, g in enumerate(G, start=1):
+    gid = f'g{n_:04d}'
+    am = [dict(notes_out[i], id=i) for i in dict.fromkeys(g['amal']) if i in notes_out]
+    if am and 'amal' not in g['keys']: g['keys'].append('amal'); g['n'] = len(set(g['keys']) - {KG.TIBYAN})
+    line = KG.best_line(items, g['items'], am)
+    rec = {'r': g['refs'], 'sh': g.get('shown') or g['refs'], 't': g['type'], 'n': g['n'], 'b': 1 if g['n'] >= 2 else 0,
+           'w': {r: g['win'][r] for r in (g.get('shown') or g['refs'])[:40]}, 'src': KG.sources_list(items, g['items'], am)}
+    if g['diff']: rec['d'] = g['diff']
+    if line: rec['ln'] = line
+    if g['items']: rec['it'] = g['items'][:30]
+    if am: rec['am'] = [a['id'] for a in am]
+    grp_out[gid] = rec
+    type_ct[g['type']] += 1; lvl_ct['أساسي' if rec['b'] else 'تفاصيل'] += 1; line_ct[line['k'] if line else 'بدون سطر'] += 1
+    for p in sorted({page_of[r] for r in g['refs']}): pages_g[p].append(gid)
+def rank(gid):
+    g = grp_out[gid]; return (-g['n'], 0 if g.get('ln') else 1, len(g['r']) > 12, g['t'] == 'single', gid)
+for p in pages_g: pages_g[p].sort(key=rank)
+for f in os.listdir(OUT):
+    if f.startswith('grp-'): os.remove(os.path.join(OUT, f))
+grp_files = {}
+for j in range(1, 31):
+    pj = {p: pages_g[p] for p in sorted(pages_g) if juz_of_page(p) == j}
+    gids = sorted({g for lst in pj.values() for g in lst})
+    mj = {r: e for r, e in idx['mut'].items() if juz_of_page(page_of[r]) == j}
+    grp_files[f'j{j:02d}'] = dump(f'grp-j{j:02d}.json', {'types': KG.TYPES, 'pages': pj, 'groups': {g: grp_out[g] for g in gids}, 'mut': mj})
+files['groups'] = grp_files
+files['groupList'] = dump('grp-list.json', {'items': [[gid, g['r'][:6], g['t'], g['n'], (items[g['it'][0]]['title'] if g.get('it') else (g.get('ln') or {}).get('x', ''))[:90]] for gid, g in grp_out.items()]})
+idx['counts']['groups'] = len(grp_out); idx['counts']['groupLevels'] = dict(lvl_ct); idx['counts']['groupTypes'] = dict(type_ct); idx['counts']['groupLines'] = dict(line_ct)
+idx['counts']['groupsSplitChains'] = len(split_log); idx['counts']['groupMax'] = max(len(g['r']) for g in grp_out.values())
+idx['counts']['groupPagesMedian'] = sorted(len(pages_g.get(p, [])) for p in range(1, 605))[302]
+idx['counts']['amalAttached'] = sum(len(g.get('am', [])) for g in grp_out.values())
+idx['gp'] = {p: len(v) for p, v in pages_g.items()}
+# index.json بيتحمّل مع التطبيق: العلامات التفصيلية (mut) اتنقلت لملفات الأجزاء؛ هنا بس قايمة الآيات اللي ليها معرفة
+idx['ak'] = ','.join(sorted(set(idx['mut']) | set(idx['notes']), key=lambda r: tuple(map(int, r.split(':')))))
+del idx['mut']
+print('groups', len(grp_out), dict(lvl_ct), dict(type_ct), dict(line_ct), 'split chains', split_log, 'amal attached', idx['counts']['amalAttached'], 'unattached audio', len(unattached), 'synthetic', len(syn))
 files['index'] = dump('index.json', idx)
 print(idx['counts'], 'missing pages', missing[:5], {k: (v['bytes'] if 'bytes' in v else sum(x['bytes'] for x in (v if isinstance(v, list) else v.values()))) for k, v in files.items()})

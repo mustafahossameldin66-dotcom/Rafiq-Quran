@@ -5219,6 +5219,7 @@
     advanceCleanRedWords,
     getRedWordsForPage,
     getConfusionsForPage,
+    getAllConfusions: () => clone(data.confusions || []),
     openConfusionQuickModal,
     openConfusionsView,
     openMutashabihatQuiz,
