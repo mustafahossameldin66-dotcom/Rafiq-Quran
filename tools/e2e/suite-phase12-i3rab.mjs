@@ -70,13 +70,18 @@ export async function run({ browser, url, check }) {
   check(`«الفاعل» for البقرة + آل عمران: ≥10 examples, all from those two surahs (${les.items.length} shown)`, les.items.length >= 10 && surahsOk && !les.few, les.count);
   // Every shown example = corpus: verb stem, active, not كان, first PRON suffix has the verb's person/gender/number; label says فاعل.
   const pgn = f => f.find(x => /^[123][MF]?[SDP]$/.test(x));
-  const bad = les.items.filter(i => {
+  const ov = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, 'tools', 'data-src', 'i3rab-syntax-overlay.json.gz'))).toString('utf8'));
+  const ovOk = f => new Set(ov.flags[f].rows.filter(r => r[3] === 0).map(r => r.slice(0, 3).join(':')));
+  const subjN = ovOk('subjN');
+  const nounSubj = les.items.filter(i => /· فاعل$/.test(i.label) || / · فاعل( ·|$)/.test(i.label));
+  check('«الفاعل» now also shows explicit noun subjects (الفاعل الظاهر), each one confirmed in the overlay (Treebank + MASAQ)', nounSubj.length > 0 && nounSubj.every(i => subjN.has(i.loc)), `${nounSubj.length} ${JSON.stringify(nounSubj.filter(i => !subjN.has(i.loc)).slice(0, 2))}`);
+  const bad = les.items.filter(i => !subjN.has(i.loc)).filter(i => {
     const segs = qac.get(i.loc) || [];
     const st = segs.find(s => s.f[0] === 'STEM');
     const pr = segs.find(s => s.f[0] === 'SUFFIX' && s.tag === 'PRON');
     return !(st && st.tag === 'V' && !st.f.includes('PASS') && !st.f.includes('SP:kaAn') && pr && pr.f[1] === 'PRON:' + pgn(st.f) && /ضمير متصل في محل رفع فاعل/.test(i.label) && /فعل (ماض|مضارع|أمر)/.test(i.label));
   });
-  check('Every example label matches the corpus file (verb + subject pronoun of the same person/number/gender) and reads «ضمير متصل في محل رفع فاعل»', bad.length === 0, JSON.stringify(bad.slice(0, 3)));
+  check('Every pronoun-subject example label matches the corpus file (verb + subject pronoun of the same person/number/gender) and reads «ضمير متصل في محل رفع فاعل»', bad.length === 0, JSON.stringify(bad.slice(0, 3)));
   check('Each example links to its word page on corpus.quran.com and the source line is shown', les.items.every(i => /corpus\.quran\.com\/wordmorphology\.jsp\?location=\(\d+:\d+:\d+\)/.test(i.href)) && /المصدر: Quranic Arabic Corpus/.test(les.foot));
   // Known corpus fixtures (2:25 per corpus.quran.com: آمنوا / عملوا = فاعل, رُزقوا = نائب فاعل)
   const w2_25 = await page.evaluate(() => [3, 4, 14].map(w => window.RAFIQ_I3RAB.wordInfo(2, 25, w)?.label));
@@ -124,11 +129,11 @@ export async function run({ browser, url, check }) {
   const mine = await page.evaluate(() => [...document.querySelectorAll('.i3rab-mine-group')].map(g => ({ id: g.dataset.lesson, ayahs: [...g.querySelectorAll('li[data-ayah]')].map(li => li.dataset.ayah), st: g.querySelector('.i3rab-st')?.textContent })));
   check('«إعرابي» lists the practised ayah under «الفاعل» with its review status', mine.length === 1 && mine[0].id === 'fa3il' && mine[0].ayahs.includes(`${quiz.s}:${quiz.a}`) && /راجعها النهارده/.test(mine[0].st), JSON.stringify(mine));
 
-  // ── unavailable lesson: matn + «البيانات مش متاحة لسه» ──
+  // ── «المبتدأ والخبر» (was «البيانات مش متاحة لسه») now has Treebank data + its own source line ──
   await page.click('#i3rabBack');
   await page.click('[data-i3rab-lesson="mubtada"]');
-  const un = await page.evaluate(() => ({ nd: document.getElementById('i3rabNoData')?.textContent, matn: document.getElementById('i3rabMatn')?.textContent, ex: !!document.getElementById('i3rabStartEx') }));
-  check('«المبتدأ والخبر» (needs syntax) shows its matn + «البيانات مش متاحة لسه» and no exercise', /البيانات مش متاحة لسه/.test(un.nd || '') && un.matn.length > 30 && !un.ex, JSON.stringify(un));
+  const un = await page.evaluate(() => ({ nd: !!document.getElementById('i3rabNoData'), matn: document.getElementById('i3rabMatn')?.textContent, ex: !!document.getElementById('i3rabStartEx'), src: document.getElementById('i3rabLessonSrc')?.textContent, n: document.querySelectorAll('.i3rab-examples.from-memory .i3rab-labels li').length }));
+  check('«المبتدأ والخبر» shows its matn, ≥10 examples from حفظك, the exercise button and «The Quranic Treebank … MASAQ» as its source', !un.nd && un.matn.length > 30 && un.ex && un.n >= 10 && /The Quranic Treebank/.test(un.src || '') && /MASAQ/.test(un.src || ''), JSON.stringify(un));
 
   // ── Western digits in the whole sheet ──
   const digits = await page.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.getElementById('i3rabSheet').textContent));

@@ -62,7 +62,8 @@ export async function run({ browser, url, check }) {
   await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['#mushafPageInput', '106']);
   await page.evaluate(s => document.querySelector(s).click(), '#mushafPageGoBtn');
   await page.waitForTimeout(500);
-  await page.click('#mushafVerses .mushaf-ayah[data-surah="5"][data-ayah="1"] .mushaf-ayah-text');
+  // الكلمات اللي عليها علامة ضابط بتفتح الضابط — بندوس على كلمة من غير علامة عشان نختار الآية
+  await page.evaluate(() => { const w = [...document.querySelectorAll('#mushafVerses .mushaf-ayah[data-surah="5"][data-ayah="1"] .mushaf-word')].find(x => !x.classList.contains('rk-mut')); (w || document.querySelector('#mushafVerses .mushaf-ayah[data-surah="5"][data-ayah="1"] .mushaf-ayah-text')).click(); });
   await page.waitForTimeout(200);
   await page.evaluate(s => document.querySelector(s).click(), '#mushafComfortBtn');
   await page.waitForTimeout(300);

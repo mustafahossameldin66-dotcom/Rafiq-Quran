@@ -23,7 +23,7 @@ export async function run({ browser, url, check }) {
   await finishOnboarding(page);
   await goto(page, 'quran');
   await page.waitForTimeout(400);
-  const go = async p => { await page.evaluate(p => window.RAFIQ_MUSHAF.goToPage(p), p); await page.waitForFunction(p => window.RAFIQ_MUSHAF.currentPage().page === p && document.querySelector('#mushafVerses .mushaf-word'), p, { timeout: 8000 }); await page.waitForTimeout(350); await page.waitForFunction(() => !window.RAFIQ_WARSH.isOn() || (window.RAFIQ_WARSH.pageStats()?.covered > 0), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(100); };
+  const go = async p => { await page.evaluate(p => window.RAFIQ_MUSHAF.goToPage(p), p); await page.waitForFunction(p => window.RAFIQ_MUSHAF.currentPage().page === p && document.querySelector('#mushafVerses .mushaf-word'), p, { timeout: 8000 }); await page.waitForTimeout(350); await page.waitForFunction(() => !window.RAFIQ_WARSH.isOn() || (window.RAFIQ_WARSH.pageStats()?.covered > 0), null, { timeout: 8000 }).catch(() => {}); await page.waitForFunction(() => { if (!window.RAFIQ_WARSH.isOn()) return true; const st = window.RAFIQ_WARSH.pageStats(); return !document.querySelector('#mushafVerses.is-page-loading') && (st.farsh + st.usul === 0 || document.querySelector('#mushafVerses .warsh-farsh, #mushafVerses .warsh-usul-mark')); }, null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(150); };
   const snap = () => page.evaluate(() => {
     const words = [...document.querySelectorAll('#mushafVerses .mushaf-word[data-loc]')];
     return { page: window.RAFIQ_MUSHAF.currentPage().page, text: document.querySelector('#mushafVerses .mushaf-page-lines')?.textContent || '', html: words.map(w => w.dataset.loc + '|' + w.innerHTML).join('\n') };

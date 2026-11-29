@@ -1,5 +1,5 @@
-const CACHE='rafiq-offline-d00831b8c1';
-const CORE=['./','./index.html','./css/app.css','./css/ambient-effects.css','./css/perfect-architecture.css','./css/ui-overrides.css','./css/memorization-core.css','./css/ui-enhancements.css','./css/quran-ornaments.css','./css/mihrab-identity.css','./css/rafiq-luxe.css','./css/mobile.css','./js/tajweed-parser.js','./js/content-manager.js','./js/feature-loader.js','./js/app.js','./js/settings.js','./js/ambient-effects.js','./js/mihrab-experience.js','./js/nebula-gl.js','./js/ayah-actions-ui.js','./js/identity.js','./js/quran-modes.js','./js/perf-governor.js','./js/mushaf-premium.js','./js/comfort-reader.js','./js/warsh-diff.js','./js/rafiq-knowledge.js','./js/i3rab-lessons.js','./js/companion-card.js','./js/isnad-tree.js','./js/ui-enhancements.js','./js/recitation-sync.js','./js/sw-register.js','./js/memorization-engine.js','./js/quran-index.js','./js/mobile-shell.js','./js/quran-bookmarks.js','./js/quick-tafsir.js','./js/tasmee-engine.js','./js/tasmee.js','./js/tasmee-worker.js','./assets/fonts/UthmanicHafs1Ver18.woff2','./assets/fonts/AmiriQuran-arabic.woff2','./assets/fonts/UthmanicWarsh-v3.0.woff2','./data/qul-madani-v2.json','./data/warsh/meta.json','./data/knowledge/index.json','./data/tajweed/rules.json','./data/i3rab-qac-v1.json','./data/isnad-v1.json','./quran-uthmani.json','./daily-content.json','./content-manifest.json','./manifest.webmanifest','./assets/icon-192-maskable.png','./assets/icon-512-maskable.png','./assets/icon-192.png','./assets/icon-512.png','./assets/bg-nebula.webp','./assets/bg-nebula-glow.webp','./assets/bg-nebula-m.webp','./assets/bg-nebula-glow-m.webp'];
+const CACHE='rafiq-offline-02533cd085';
+const CORE=['./','./index.html','./css/app.css','./css/ambient-effects.css','./css/perfect-architecture.css','./css/ui-overrides.css','./css/memorization-core.css','./css/ui-enhancements.css','./css/quran-ornaments.css','./css/mihrab-identity.css','./css/rafiq-luxe.css','./css/mobile.css','./js/tajweed-parser.js','./js/content-manager.js','./js/feature-loader.js','./js/app.js','./js/settings.js','./js/ambient-effects.js','./js/mihrab-experience.js','./js/nebula-gl.js','./js/ayah-actions-ui.js','./js/identity.js','./js/quran-modes.js','./js/perf-governor.js','./js/mushaf-premium.js','./js/comfort-reader.js','./js/warsh-diff.js','./js/rafiq-knowledge.js','./js/i3rab-lessons.js','./js/companion-card.js','./js/isnad-tree.js','./js/ui-enhancements.js','./js/recitation-sync.js','./js/sw-register.js','./js/memorization-engine.js','./js/quran-index.js','./js/mobile-shell.js','./js/quran-bookmarks.js','./js/quick-tafsir.js','./js/tasmee.js','./assets/fonts/UthmanicHafs1Ver18.woff2','./assets/fonts/AmiriQuran-arabic.woff2','./assets/fonts/UthmanicWarsh-v3.0.woff2','./data/qul-madani-v2.json','./data/warsh/meta.json','./data/knowledge/index.json','./data/tajweed/rules.json','./data/credits.json','./js/ambient-mode.js','./js/perf-boot.js','./js/async-css.js','./data/i3rab-qac-v1.json','./data/isnad-v1.json','./quran-uthmani.json','./daily-content.json','./content-manifest.json','./manifest.webmanifest','./assets/icon-192-maskable.png','./assets/icon-512-maskable.png','./assets/icon-192.png','./assets/icon-512.png','./assets/bg-nebula.webp','./assets/bg-nebula-glow.webp','./assets/bg-nebula-m.webp','./assets/bg-nebula-glow-m.webp'];
 // Icons are nice-to-have; everything else must be cached or the install fails and is retried,
 // so an "installed" offline app never silently misses its own code.
 const OPTIONAL=['./assets/icon-192-maskable.png','./assets/icon-512-maskable.png','./assets/icon-192.png','./assets/icon-512.png','./assets/bg-nebula.webp','./assets/bg-nebula-glow.webp','./assets/bg-nebula-m.webp','./assets/bg-nebula-glow-m.webp','./daily-content.json'];
@@ -8,7 +8,7 @@ self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(a
   const failed=CORE.filter((url,i)=>results[i].status==='rejected'&&!OPTIONAL.includes(url));
   if(failed.length)throw new Error('rafiq precache failed: '+failed.join(', '));
 }).then(()=>self.skipWaiting())));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('rafiq-offline-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>(k.startsWith('rafiq-offline-')&&k!==CACHE)||k==='rafiq-tasmee-v1').map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
   const req=event.request;
   if(req.method!=='GET')return;
@@ -42,22 +42,6 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(u.origin!==location.origin)return;
-
-  // التسميع التلقائي (المرحلة 9ب): onnxruntime-web ومرجع الأصوات كبار ومش بيتغيروا، فبيتحفظوا في كاش لوحدهم
-  // ('rafiq-tasmee-v1'، مش بيتمسح مع تحديث النسخة) ويتردّ منه على طول. الموديل نفسه (من Hugging Face) بيحطه
-  // js/tasmee.js في نفس الكاش بعد أول تحميل، فكل التسميع بيشتغل من غير نت.
-  if(u.pathname.includes('/vendor/ort/')||u.pathname.endsWith('/data/tasmee-ref-hafs.json')){
-    event.respondWith((async()=>{
-      const cached=await caches.match(req,{ignoreSearch:true});
-      if(cached)return cached;
-      try{
-        const fresh=await fetch(req);
-        if(fresh.ok){const c=await caches.open('rafiq-tasmee-v1');c.put(req,fresh.clone()).catch(()=>{});}
-        return fresh;
-      }catch{return new Response('',{status:503,statusText:'Offline'})}
-    })());
-    return;
-  }
 
   // فروق ورش (القرآن كله، ملف لكل جزء): بتتحمّل أول مرة وتتحفظ في كاش لوحدها ('rafiq-warsh-v2'، مش بيتمسح مع تحديث النسخة).
   // اللينك فيه ?v=<hash> من data/warsh/meta.json، فأي تحديث للبيانات = لينك جديد.

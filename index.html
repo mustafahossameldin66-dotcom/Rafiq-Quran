@@ -8,7 +8,7 @@
 <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#071a14" name="theme-color"/>
 <meta content="dark" name="color-scheme"/>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://verses.quran.foundation; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src https://quranpedia.net; worker-src 'self' blob:; manifest-src 'self'"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://verses.quran.foundation; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; frame-src https://quranpedia.net; worker-src 'self' blob:; manifest-src 'self'"/>
 <meta content="رفيق القرآن — القرآن، التلاوات، الحفظ، والتدبر في مكان واحد." name="description"/>
 <meta property="og:title" content="رفيق القرآن"/>
 <meta property="og:description" content="رفيق القرآن — القرآن، التلاوات، الحفظ، والتدبر في مكان واحد."/>
@@ -26,7 +26,8 @@
 <meta content="release-candidate-2026-08-23-v12" name="rafiq-build"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet" media="print" data-async-css/>
+<script src="js/async-css.js"></script>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap" rel="stylesheet"/></noscript>
 
 <link href="css/app.css?v=1e63a0d4" rel="stylesheet"/><link href="css/ui-overrides.css?v=93bc8791" rel="stylesheet"/>
@@ -42,7 +43,7 @@
 
 <link href="css/ambient-effects.css?v=d96a6214" rel="stylesheet"/>
 <link href="css/perfect-architecture.css?v=c5009683" rel="stylesheet"/>
-    <link href="css/ui-enhancements.css?v=42820162" rel="stylesheet"/><link href="css/memorization-core.css?v=5fb3158d" rel="stylesheet"/><link href="css/mobile.css?v=a4bba903" rel="stylesheet"/>
+    <link href="css/ui-enhancements.css?v=42820162" rel="stylesheet"/><link href="css/memorization-core.css?v=a4ce24cf" rel="stylesheet"/><link href="css/mobile.css?v=a4bba903" rel="stylesheet"/>
     <link href="css/quran-ornaments.css?v=35c54f06" rel="stylesheet"/>
 <link href="css/mihrab-identity.css" rel="stylesheet"/>
 <link href="css/rafiq-luxe.css?v=a26e7d79" rel="stylesheet"/>
@@ -439,7 +440,7 @@
 </div>
 </div>
 </section>
-<div class="card"><h3>البيانات والنسخة الاحتياطية</h3><p>التقدم والحفظ والبيانات تُخزّن محليًا على جهازك. نزّل نسخة JSON تشمل بيانات التطبيق ومحرك الحفظ معًا، ثم استوردها عند الحاجة.</p><div class="hero-actions"><button class="btn" id="exportData" type="button">تصدير البيانات</button><button class="btn" id="importDataBtn" type="button">استيراد البيانات</button><label class="sr-only" for="importData">ملف استيراد البيانات</label><input accept="application/json" hidden="" id="importData" type="file"/><button class="btn" id="privacyBtn" type="button">سياسة الخصوصية</button><button class="btn" id="aboutBtn" type="button">عن التطبيق والمصادر</button><button class="btn" id="settingsInstallBtn" type="button" hidden><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> تثبيت التطبيق</button></div><div class="backup-danger-zone"><button class="btn danger-action" id="clearData" type="button">مسح البيانات المحلية</button><div class="clear-data-confirm" id="clearDataConfirm" hidden><p><strong>تحذير:</strong> سيتم مسح جميع بيانات الحفظ والتقدّم والإعدادات من هذا الجهاز نهائيًا. يُفضّل تصدير نسخة احتياطية أولًا.</p><div class="clear-confirm-actions"><button class="btn" id="clearDataExportFirst" type="button">تصدير نسخة أولًا</button><button class="btn danger-action" id="clearDataConfirmBtn" type="button">نعم، امسح البيانات المحلية</button><button class="btn" id="clearDataCancelBtn" type="button">إلغاء</button></div></div></div></div>
+<div class="card"><h3>البيانات والنسخة الاحتياطية</h3><p>التقدم والحفظ والبيانات تُخزّن محليًا على جهازك. نزّل نسخة JSON تشمل بيانات التطبيق ومحرك الحفظ معًا، ثم استوردها عند الحاجة.</p><div class="hero-actions"><button class="btn" id="exportData" type="button">تصدير البيانات</button><button class="btn" id="importDataBtn" type="button">استيراد البيانات</button><label class="sr-only" for="importData">ملف استيراد البيانات</label><input accept="application/json" hidden="" id="importData" type="file"/><button class="btn" id="privacyBtn" type="button">سياسة الخصوصية</button><button class="btn" id="aboutBtn" type="button">عن التطبيق والمصادر</button><button class="btn" id="creditsBtnSettings" type="button">📜 المصادر والشكر</button><button class="btn" id="settingsInstallBtn" type="button" hidden><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> تثبيت التطبيق</button></div><div class="backup-danger-zone"><button class="btn danger-action" id="clearData" type="button">مسح البيانات المحلية</button><div class="clear-data-confirm" id="clearDataConfirm" hidden><p><strong>تحذير:</strong> سيتم مسح جميع بيانات الحفظ والتقدّم والإعدادات من هذا الجهاز نهائيًا. يُفضّل تصدير نسخة احتياطية أولًا.</p><div class="clear-confirm-actions"><button class="btn" id="clearDataExportFirst" type="button">تصدير نسخة أولًا</button><button class="btn danger-action" id="clearDataConfirmBtn" type="button">نعم، امسح البيانات المحلية</button><button class="btn" id="clearDataCancelBtn" type="button">إلغاء</button></div></div></div></div>
 <details class="settings-advanced card" id="settingsAdvanced">
 <summary class="settings-collapse-head"><div><h3>إعدادات متقدمة</h3><p class="muted">المظهر بالتفصيل، المحراب، القراءة والأداء، التسميع بالصوت، دروس العربي، المغرب، الأوفلاين.</p></div><span class="collapse-chevron" aria-hidden="true">⌄</span></summary>
 <div class="settings-advanced-body">
@@ -516,35 +517,10 @@
 </section>
 <section class="card tasmee-settings-card" id="tasmeeSettings" aria-labelledby="tasmeeSettingsTitle">
 <h3 id="tasmeeSettingsTitle">التسميع بالصوت</h3>
-<p class="muted">«سمّع وسجّل» موجود في شاشة التسميع: صوتك بيتسجّل على جهازك بس، ومفيش أي صوت بيطلع لأي سيرفر. التسميع التلقائي بيشتغل على الموبايل نفسه من غير نت بعد أول تحميل للموديل.</p>
-<p class="tasmee-disclaimer">التسميع التلقائي أداة مساعدة، وممكن يغلط، ومش بديل عن الشيخ.<br>ما ينفعش يتاخد كإجازة أو تقييم رسمي للتلاوة.</p>
-<div class="tasmee-model-state" id="tasmeeModelState"></div>
-<fieldset class="tasmee-levels"><legend>المستوى</legend>
-<label><input type="radio" name="tasmeeLevel" value="a" checked> <b>أ. الحفظ بس</b> <small>كلمة نسيتها، أو كلمة بدّلتها، أو آية قفزتها (الافتراضي، وأكتر حاجة الموديل متأكد منها)</small></label>
-<label><input type="radio" name="tasmeeLevel" value="b"> <b>ب. الحفظ + التشكيل</b> <small>اللحن الجلي: حرف بدل حرف، حركة بدل حركة، حرف ساقط أو زيادة</small></label>
-<label><input type="radio" name="tasmeeLevel" value="c"> <b>ج. الحفظ + التشكيل + التجويد</b> <small class="exp-tag">تجريبي</small> <small>المدود والغنة والإخفاء والإقلاب والإدغام والقلقلة (ملاحظات بس، مش بتتحسب في الغلطات)</small></label>
-<small class="muted" id="tasmeeLevelCNote"></small>
-</fieldset>
-<fieldset class="tasmee-when"><legend>الملاحظات تظهر إمتى؟</legend>
-<label><input type="radio" name="tasmeeWhen" value="ayah" checked> آية آية وانت بتسمّع (الافتراضي): كل آية تظهر بعد ما تخلصها وتسكت، والغلط بالأحمر</label>
-<label><input type="radio" name="tasmeeWhen" value="segment"> بعد المقطع كله بس</label>
-<small class="muted">مفيش صوت ولا اهتزاز ولا حاجة بتوقفك وانت بتسمّع.</small>
-</fieldset>
-<div class="switch"><div><b>زرار «محتاج تلميح؟»</b><div class="muted">لو سكتّ أكتر من 5 ثواني يظهر زرار صغير هادي، ومش بيكشف الكلمة إلا لو دوست عليه.</div></div><label class="toggle" data-a11y-labeled="true"><input checked id="tasmeeHintToggle" type="checkbox"/><span aria-hidden="true"></span><span class="sr-only">زرار محتاج تلميح</span></label></div>
+<p class="muted">«سمّع وسجّل» موجود في شاشة التسميع: صوتك بيتسجّل على جهازك بس (من غير نت)، وبعدها تسمع نفسك وتعلّم غلطاتك بإيدك.</p>
+<p class="tasmee-recommend">للتسميع الآلي بالذكاء الاصطناعي ننصح بـ: <a href="https://misbarquran.com/" target="_blank" rel="noopener noreferrer">مسبار القرآن</a> (مجاني ويشتغل من غير نت) أو <a href="https://play.google.com/store/apps/details?id=com.mmmoussa.iqra" target="_blank" rel="noopener noreferrer">ترتيل</a></p>
 <div class="tasmee-storage-row"><span id="tasmeeRecUsage">مفيش تسجيلات</span><button type="button" class="btn" id="tasmeeClearRecs">امسح كل التسجيلات</button></div>
-<p class="muted tasmee-small">التسجيلات متخزنة على الجهاز ده بس، ومش بتدخل في النسخة الاحتياطية. الإعدادات و«أنا قلتها صح» بيدخلوا فيها.</p>
-<div class="tasmee-storage-row"><span id="tasmeeOverrides">مفيش كلمات ملغية</span><button type="button" class="btn" id="tasmeeClearOverrides">صفّر «أنا قلتها صح»</button></div>
-<details class="tasmee-help"><summary>حدود الموديل ومصادره</summary>
-<p><b>حدود الموديل (من صفحته):</b></p>
-<ul>
-<li>أغلب الأصوات اللي اتدرّب عليها رجالة كبار. أصوات الستات والأطفال جاية أغلبها من بيانات المتعلّمين، فممكن دقته عليهم تبقى أقل.</li>
-<li>مش بيعرف المد 4 من المد 6 من الشكل بس، فبيقيسه بالوقت. والتردد أو النَفَس في نص المد ممكن يلخبطه.</li>
-<li>في ورش لسه ما بيغطيش: التقليل والإمالة، وترقيق الراء، وتغليظ اللام، وصلة ميم الجمع قبل الهمز، واستثناءات البدل الست.</li>
-</ul>
-<p>دقته حسب صفحته (مش من اختبارنا): نسبة الخطأ في الأصوات 7% على قراءات 159 متعلّم، وفيه 4 لـ 9% من الكلمات اللي اتقرت صح بتطلع عليها ملاحظة غلط. عشان كده التطبيق بيقارن صوتك بنص المقطع اللي اخترته بس، وبيخفي أي ملاحظة الموديل مش متأكد منها.</p>
-<p>لو وقفت في نص آية طويلة ورجعت كلمتين، المستويين ب وج ممكن يطلّعوا ملاحظات زيادة عند مكان الوقف (المستوى أ مش بيتأثر).</p>
-<p><b>المصادر:</b> الموديل <a href="https://huggingface.co/Hisnlabs/tajweed-v2" target="_blank" rel="noopener">HisnLabs tajweed-v2</a> (Apache-2.0) ومحرك القواعد بتاعه imam.py (منقول لـ JavaScript)، مبني على <a href="https://huggingface.co/tarteel-ai/whisper-base-ar-quran" target="_blank" rel="noopener">Tarteel whisper-base-ar-quran</a> (Apache-2.0)، ومتعلّم من <a href="https://huggingface.co/obadx/muaalem-model-v3_2" target="_blank" rel="noopener">obadx/muaalem</a> (MIT)، والأصوات المتوقعة محسوبة بـ <a href="https://github.com/obadx/quran-transcript" target="_blank" rel="noopener">quran-transcript</a> (MIT، ونص المصحف فيه من <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil</a>). التشغيل بـ <a href="https://onnxruntime.ai" target="_blank" rel="noopener">ONNX Runtime Web</a> (MIT).</p>
-</details>
+<p class="muted tasmee-small">التسجيلات متخزنة على الجهاز ده بس، ومش بتدخل في النسخة الاحتياطية.</p>
 </section>
 <section class="card maghrib-settings-card" id="maghribSettings" aria-labelledby="maghribSettingsTitle">
 <h3 id="maghribSettingsTitle">بداية اليوم عند المغرب</h3>
@@ -630,10 +606,10 @@
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="js/tajweed-parser.js?v=b9066255"></script>
 <script src="js/content-manager.js?v=52549adf"></script>
-<script src="js/feature-loader.js"></script><script src="js/app.js?v=091494c1"></script><script src="js/memorization-engine.js?v=cab8f320"></script><script src="js/tasmee-engine.js?v=e92dcf0d"></script><script src="js/tasmee.js?v=cfad5196"></script>
+<script src="js/feature-loader.js"></script><script src="js/app.js?v=7532d27e"></script><script src="js/memorization-engine.js?v=33430c8f"></script><script src="js/tasmee.js?v=1e51f639"></script>
 <script src="js/settings.js?v=9c025db1"></script><script src="js/quran-index.js?v=7f0c4a4d"></script><script src="js/mobile-shell.js?v=88ed5773"></script>
 <script src="js/sw-register.js"></script>
-<script>window.RAFIQ_AMBIENT_MODE='combined';</script>
+<script src="js/ambient-mode.js"></script>
 <script src="js/ambient-effects.js?v=71014e88"></script>
 <script src="js/quran-modes.js"></script>
 <script src="js/perf-governor.js"></script>
@@ -676,42 +652,17 @@
 </div>
 </div>
 </div>
-<script>
-(() => {
-  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-
-  const detectAutoLevel=()=>{
-    const cores=navigator.hardwareConcurrency||2;
-    const memory=navigator.deviceMemory||2;
-    const saveData=!!(navigator.connection&&navigator.connection.saveData);
-    if(saveData || cores<=2 || memory<=2) return 'lite';
-    if(cores>=8 && memory>=8) return 'high';
-    return 'balanced';
-  };
-  const applyPerf=(requested)=>{
-    const level=requested||'auto';
-    const effective=level==='auto'?detectAutoLevel():level;
-    document.body.classList.remove('performance-lite','performance-balanced','performance-high','performance-auto');
-    document.body.classList.add('performance-'+effective);
-    document.body.dataset.perfTier=effective;
-    localStorage.setItem('rafiq-performance',level);
-    document.querySelectorAll('[data-performance]').forEach(b=>b.classList.toggle('active',b.dataset.performance===level));
-  };
-  document.querySelectorAll('[data-performance]').forEach(b=>b.addEventListener('click',()=>applyPerf(b.dataset.performance)));
-  applyPerf(localStorage.getItem('rafiq-performance')||'auto');
-
-})();
-</script>
-<script src="js/mushaf-premium.js?v=93bd54ba"></script>
-<script src="js/comfort-reader.js?v=0f69422b"></script>
+<script src="js/perf-boot.js"></script>
+<script src="js/mushaf-premium.js?v=0f8e362b"></script>
+<script src="js/comfort-reader.js?v=a465fc8e"></script>
 <script src="js/warsh-diff.js?v=b3ca1a9c"></script>
-<script src="js/rafiq-knowledge.js?v=41a3aaf1"></script>
-<script src="js/i3rab-lessons.js?v=2b6a2f4f"></script>
+<script src="js/rafiq-knowledge.js?v=9b4c1690"></script>
+<script src="js/i3rab-lessons.js?v=52173496"></script>
 <script src="js/companion-card.js"></script>
 <script src="js/isnad-tree.js"></script>
 <script src="js/ui-enhancements.js?v=d843e68d"></script>
 <script src="js/recitation-sync.js?v=ddc969da"></script>
 <div class="privacy-modal" id="privacyModal" aria-hidden="true"><div class="privacy-backdrop" data-close-privacy></div><section class="privacy-card" role="dialog" aria-modal="true" aria-labelledby="privacyTitle"><button class="privacy-close" id="privacyClose" type="button" aria-label="إغلاق">×</button><h2 id="privacyTitle">سياسة الخصوصية</h2><p>رفيق القرآن يحفظ بيانات الحفظ والتقدم والإعدادات في التخزين المحلي على جهازك.</p><p>قد يتصل التطبيق بخدمات خارجية لجلب خطوط المصحف أو المحتوى العلمي أو التلاوات أو التحديثات اليومية عند توفر الإنترنت.</p><p>تحديد الموقع يُستخدم فقط عند اختيار حساب وقت المغرب من موقعك، ولا يرسل رفيق القرآن إحداثيات موقعك إلى خادم تابع له.</p><p>يمكنك تصدير بياناتك يدويًا أو حذفها من الإعدادات.</p><button class="btn primary" data-close-privacy type="button">فهمت</button></section></div>
-<div class="privacy-modal" id="aboutModal" aria-hidden="true"><div class="privacy-backdrop" data-close-about></div><section class="privacy-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle"><button class="privacy-close" id="aboutClose" type="button" aria-label="إغلاق">×</button><h2 id="aboutTitle">عن التطبيق والمصادر</h2><p><strong>رفيق القرآن</strong> تطبيق ويب تقدمي (PWA) مفتوح للعمل دون اتصال ودون حساب، يساعدك على حفظ القرآن وتثبيته ومراجعته وفق منهج منضبط.</p><p><strong>تخطيط المصحف المدني والخطوط:</strong> مكتبة <a href="https://qul.tarteel.ai" target="_blank" rel="noopener noreferrer">QUL (Quranic Universal Library)</a> من Tarteel — تخطيط مصحف المدينة النبوية (<span dir="ltr">KFGQPC V2 · 1421H print</span>، 604 صفحة × 15 سطرًا) وخطوط <span dir="ltr">QPC V2</span> الصادرة عن مجمع الملك فهد لطباعة المصحف الشريف. كود منصة QUL متاح برخصة <span dir="ltr">MIT</span> للمطورين المسلمين مع الإشارة إلى <a href="https://qul.tarteel.ai/credits" target="_blank" rel="noopener noreferrer">المساهمين والمصادر</a>، ويُحفظ الخط محليًا على جهازك بعد أول تحميل لكل صفحة.</p><p><strong>النص العثماني والخط الاحتياطي:</strong> نص القرآن الكريم بالرسم العثماني (رواية حفص عن عاصم) وخط <span dir="ltr">UthmanicHafs</span> محليًا لعرض الصفحات والسطور كاملة حتى قبل تحميل خطوط الصفحات.</p><p><strong>التفسير والمعاني والتجويد وأسباب النزول:</strong> التفسير الميسر، السراج في بيان غريب القرآن، وأسباب النزول للواحدي عبر <span dir="ltr">Quranpedia</span>، والنص التجويدي من <span dir="ltr">Al Quran Cloud</span>، والتلاوات من <span dir="ltr">EveryAyah</span> و<span dir="ltr">MP3Quran</span>.</p><button class="btn primary" data-close-about type="button">إغلاق</button></section></div>
+<div class="privacy-modal" id="aboutModal" aria-hidden="true"><div class="privacy-backdrop" data-close-about></div><section class="privacy-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle"><button class="privacy-close" id="aboutClose" type="button" aria-label="إغلاق">×</button><h2 id="aboutTitle">عن التطبيق والمصادر</h2><p><strong>رفيق القرآن</strong> تطبيق ويب تقدمي (PWA) مفتوح للعمل دون اتصال ودون حساب، يساعدك على حفظ القرآن وتثبيته ومراجعته وفق منهج منضبط.</p><p><strong>تخطيط المصحف المدني والخطوط:</strong> مكتبة <a href="https://qul.tarteel.ai" target="_blank" rel="noopener noreferrer">QUL (Quranic Universal Library)</a> من Tarteel — تخطيط مصحف المدينة النبوية (<span dir="ltr">KFGQPC V2 · 1421H print</span>، 604 صفحة × 15 سطرًا) وخطوط <span dir="ltr">QPC V2</span> الصادرة عن مجمع الملك فهد لطباعة المصحف الشريف. كود منصة QUL متاح برخصة <span dir="ltr">MIT</span> للمطورين المسلمين مع الإشارة إلى <a href="https://qul.tarteel.ai/credits" target="_blank" rel="noopener noreferrer">المساهمين والمصادر</a>، ويُحفظ الخط محليًا على جهازك بعد أول تحميل لكل صفحة.</p><p><strong>النص العثماني والخط الاحتياطي:</strong> نص القرآن الكريم بالرسم العثماني (رواية حفص عن عاصم) وخط <span dir="ltr">UthmanicHafs</span> محليًا لعرض الصفحات والسطور كاملة حتى قبل تحميل خطوط الصفحات.</p><p><strong>التفسير والمعاني والتجويد وأسباب النزول:</strong> التفسير الميسر، السراج في بيان غريب القرآن، وأسباب النزول للواحدي عبر <span dir="ltr">Quranpedia</span>، والنص التجويدي من <span dir="ltr">Al Quran Cloud</span>، والتلاوات من <span dir="ltr">EveryAyah</span> و<span dir="ltr">MP3Quran</span>.</p><p><button class="btn" id="creditsBtnAbout" type="button">📜 المصادر والشكر — كل الكتب والمشايخ والبيانات</button></p><button class="btn primary" data-close-about type="button">إغلاق</button></section></div>
 </body>
 </html>

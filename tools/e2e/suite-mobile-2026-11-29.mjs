@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, freshPage, finishOnboarding, goto } from './lib.mjs';
-export const name = 'mobile fixes 29 Nov: still background by default on phones (same look, «خلفية متحركة» toggle), lazy Mushaf layout, settings essentials + «إعدادات متقدمة», tasmee\' download in the panel + ayah-by-ayah live reveal';
+export const name = 'mobile fixes 29 Nov: still background by default on phones (same look, «خلفية متحركة» toggle), lazy Mushaf layout, settings essentials + «إعدادات متقدمة», tasmee\' record-only panel (9ب removed) + ayah-by-ayah live reveal';
 
 const openRecite = async page => {
   await goto(page, 'home');
@@ -75,38 +75,13 @@ export async function run({ browser, url, check }) {
   await p.evaluate(() => { window.RAFIQ_MEM.addPrior(1, 1, 1, 7); });
   await p.waitForTimeout(300);
   await openRecite(p);
-  const before = await p.evaluate(() => ({ dl: !document.querySelector('.tasmee-panel .tasmee-dl-row').hidden, txt: document.querySelector('[data-tasmee-dl]')?.textContent, how: document.querySelector('.tasmee-how').checkVisibility() }));
-  check('No model: download button inside the tasmee panel, per-ayah how-text shown up front', before.dl && /23 ميجا، مرة واحدة/.test(before.txt) && before.how, JSON.stringify(before));
-  await p.click('.mem-recite-card .mem-modal-close').catch(() => {});
-  await p.click('.mem-session-card .mem-modal-close').catch(() => {});
-  await p.evaluate(() => { window.__RAFIQ_TASMEE_MODEL_BYTES = new TextEncoder().encode('RAFIQMOCK' + JSON.stringify({ script: '', rest: '', prob: 0.99 })).buffer; });
-  await openRecite(p);
-  const after = await p.evaluate(() => ({ dl: !document.querySelector('.tasmee-panel .tasmee-dl-row').checkVisibility(), how: document.querySelector('.tasmee-how')?.textContent, howShown: !document.querySelector('.tasmee-how').hidden, auto: document.querySelector('[data-tasmee-auto]').checked }));
-  check('Model ready: download hidden, auto on, and it says recognition is per ayah after a pause, not per word', after.dl && after.auto && after.howShown && /آية آية مش كلمة كلمة/.test(after.how), JSON.stringify(after));
-  const keys = await p.$eval('.tasmee-panel', el => el.dataset.keys.split(','));
+  // 29/11 (قرار مصطفى): التسميع الآلي (9ب) اتشال — مفيش زرار تحميل موديل، وبدله سطر بينصح بمسبار القرآن/ترتيل
+  const before = await p.evaluate(() => ({ dl: !!document.querySelector('.tasmee-panel [data-tasmee-dl], .tasmee-panel .tasmee-dl-row'), rec: document.querySelector('.tasmee-panel .tasmee-recommend')?.checkVisibility(), how: document.querySelector('.tasmee-panel .tasmee-how')?.checkVisibility() }));
+  check('Phone: tasmee panel has no model download, shows the how-text + recommended apps line', !before.dl && before.rec && before.how, JSON.stringify(before));
   await p.click('[data-tasmee-start]');
   await p.waitForTimeout(1500);
-  const busy = await p.evaluate(() => { const s = document.querySelector('.tasmee-panel').__tasmeeSession; s.onBusy(1); const on = !document.querySelector('.tasmee-checking').hidden; s.onBusy(0); return { on, off: document.querySelector('.tasmee-checking').hidden, t: document.querySelector('.tasmee-checking').textContent }; });
-  check('A quiet «بيراجع الآية…» shows while an ayah is being checked, and goes away after', busy.on && busy.off && busy.t === 'بيراجع الآية…', JSON.stringify(busy));
-  const live = await p.evaluate(k => {
-    const panel = document.querySelector('.tasmee-panel');
-    panel.__tasmeeRevealLive({ results: [
-      { key: k[0], complete: true, remarks: [{ key: k[0], word: 1, severity: 'hifz', msg: 'x' }] },
-      { key: k[1], complete: true, remarks: [] },
-      { key: k[2], pending: true, remarks: [] }
-    ] });
-    const notes = [...panel.querySelectorAll('.tasmee-ayah-note')];
-    const first = notes[0];
-    const words = first ? [...first.querySelectorAll('.tasmee-live-word')] : [];
-    return { n: notes.length, key: first?.dataset.key, wrongIdx: words.findIndex(w => w.classList.contains('is-wrong')), wrong: words.filter(w => w.classList.contains('is-wrong')).length, words: words.length, recording: !document.querySelector('.tasmee-live').hidden };
-  }, keys);
-  check('While reciting, a finished ayah appears with its text and only the wrong word in red; the ayah still being read stays hidden', live.n === 1 && live.key === keys[0] && live.wrong === 1 && live.wrongIdx === 1 && live.words > 2 && live.recording, JSON.stringify(live));
-  const again = await p.evaluate(k => { const panel = document.querySelector('.tasmee-panel'); panel.__tasmeeRevealLive({ results: [{ key: k[0], complete: true, remarks: [] }, { key: k[1], complete: true, remarks: [] }, { key: k[2], complete: true, remarks: [] }, { key: k[3], pending: true, remarks: [] }] }); return [...panel.querySelectorAll('.tasmee-ayah-note')].map(x => x.dataset.key); }, keys);
-  check('Next ayat are revealed progressively, each once', again.join(',') === keys.slice(0, 2).join(','), again.join(','));
-  const noDialog = await p.evaluate(() => !document.querySelector('[role="alertdialog"], .toast.show, dialog[open]'));
-  check('No popup / interruption while revealing', noDialog);
   await p.click('[data-tasmee-stop]');
   await p.waitForTimeout(1500);
-  check('Final review still shown at the end', await p.evaluate(() => !document.querySelector('.tasmee-review').hidden));
+  check('Final review (playback + tappable text) shown at the end', await p.evaluate(() => !document.querySelector('.tasmee-review').hidden && document.querySelectorAll('.tasmee-review .tasmee-word').length > 0));
   await p.close();
 }

@@ -121,6 +121,18 @@ try {
   /function openFreeRecitation\(/.test(me) && /openFreeRecitation,/.test(me) && html.includes('id="mushafVoiceReciteBtn"') && /data-voice-recite/.test(mp) ? ok('Voice tasmee\' reachable from the Mushaf («🎙 سمّع بصوتك»)') : bad('Voice tasmee\' from the Mushaf', 'button/handler missing');
 } catch (e) { bad('29 Nov (b) fixes', String(e.message || e)); }
 
+// 29 نوفمبر (قرار مصطفى): التسميع الآلي 9ب اتشال — مفيش موديل ولا onnxruntime بيتحمّل أو يتخزن، و9أ فاضل
+try {
+  const swS = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const tasS = fs.readFileSync(path.join(root, 'js', 'tasmee.js'), 'utf8');
+  const liveJs = fs.readdirSync(path.join(root, 'js')).filter(f => f.endsWith('.js') && !['tasmee-engine.js', 'tasmee-worker.js'].includes(f));
+  const refs = liveJs.filter(f => /huggingface\.co|vendor\/ort|onnxruntime/.test(fs.readFileSync(path.join(root, 'js', f), 'utf8')));
+  (!/tasmee-engine|tasmee-worker|vendor\/ort|tasmee-ref/.test(swS) && !/tasmee-engine\.js|tasmeeLevel|huggingface/.test(html) && !refs.length)
+    ? ok('No auto-tasmee\' model / onnxruntime in sw precache, index.html or live JS (9ب removed)') : bad('9ب removed', `sw/html/js still reference the model: ${refs.join(',')}`);
+  (/data-tasmee-start/.test(tasS) && /misbarquran\.com/.test(tasS) && /com\.mmmoussa\.iqra/.test(tasS) && /caches\.delete\(OLD_CACHE\)/.test(tasS))
+    ? ok('9أ record & self-mark kept + recommended apps line + legacy model cache cleanup') : bad('9أ / guidance', 'record button, links or cleanup missing');
+} catch (e) { bad('9ب removal', String(e.message || e)); }
+
 
 // 29 نوفمبر (د): «اسمع الحكم» + المعرفة في سياقها (ضوابط/تجويد/أصول ورش/اختبار)
 try {
@@ -129,8 +141,9 @@ try {
   tf.length === 30 && tf.every(f => { try { return fs.statSync(path.join(root, 'data', 'tajweed', f.file)).size === f.bytes; } catch { return false; } }) && tr.rules.length === 22 && /CC BY 4.0/.test(tr.tags.license)
     ? ok('Tajweed sounds data: 22 rules, 30 ayah-tag files, cpfair CC BY 4.0 credited', `${tr.counts.tags} tags`) : bad('Tajweed data', 'rules.json / ayah files mismatch');
   const ki = JSON.parse(fs.readFileSync(path.join(root, 'data', 'knowledge', 'index.json'), 'utf8'));
-  const kfOk = Object.values(ki.files).every(f => fs.existsSync(path.join(root, 'data', 'knowledge', f.file)));
-  const raw = fs.readFileSync(path.join(root, 'data', 'knowledge', 'tajweed.json'), 'utf8') + fs.readFileSync(path.join(root, 'data', 'knowledge', 'mutashabihat.json'), 'utf8');
+  const kfl = Object.values(ki.files).flatMap(f => f.file ? [f] : Object.values(f));
+  const kfOk = kfl.every(f => { try { return fs.statSync(path.join(root, 'data', 'knowledge', f.file)).size === f.bytes; } catch { return false; } });
+  const raw = kfl.map(f => fs.readFileSync(path.join(root, 'data', 'knowledge', f.file), 'utf8')).join('');
   kfOk && !raw.includes('السلسبيل') && !raw.includes('927566952862579') ? ok('Knowledge data present; no السلسبيل OCR; no «وعلامات» page images', `${ki.counts.items} items / ${ki.counts.ayahs} ayahs / ${ki.counts.quizzes} questions`) : bad('Knowledge data', 'missing files or excluded content present');
   const swk = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
   swk.includes("'./js/rafiq-knowledge.js'") && swk.includes("'./data/knowledge/index.json'") && swk.includes("'./data/tajweed/rules.json'") && !/Husary_128kbps/.test(swk) ? ok('sw: knowledge index + tajweed rules precached, audio not precached') : bad('sw knowledge', 'precache list');

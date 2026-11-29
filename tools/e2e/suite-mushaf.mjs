@@ -22,6 +22,8 @@ export async function run({ browser, url, check }) {
   await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['#mushafPageInput', '106']);
   await page.evaluate(s => document.querySelector(s).click(), '#mushafPageGoBtn');
   await page.waitForTimeout(350);
+  // تحت ضغط الجهاز: نستنى التحذير لحد 3 ثواني بدل توقيت ثابت
+  await page.waitForFunction(() => { const w = document.getElementById('mushafFontWarning'); return w && !w.hidden && document.querySelectorAll('#mushafVerses .mushaf-word-unicode').length > 50; }, null, { timeout: 3000 }).catch(() => {});
   const p106 = await page.evaluate(() => {
     const lines = [...document.querySelectorAll('#mushafVerses .mushaf-line')];
     const ayahs = [...document.querySelectorAll('#mushafVerses .mushaf-ayah')].map(el => `${el.dataset.surah}:${el.dataset.ayah}`);
