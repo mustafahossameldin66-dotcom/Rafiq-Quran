@@ -149,12 +149,12 @@ export async function run({ browser, url, check }) {
   const mutNoteTxt = await page.textContent('.mem-quiz-modal');
   await page.click('.mem-quiz-modal .mem-modal-close');
 
-  check('Fix 5/6/7/8: Home/Mushaf cleanups done, mobile .mem-core-actions forms 2-column grid, "سورة" stays 1 line, menu says "أدوات", mutashabihat clarifies Mushaf source',
+  check('Fix 5/6/7/8: Home/Mushaf cleanups done, mobile .mem-core-actions forms 2-column grid, "سورة" stays 1 line, menu says "المزيد", mutashabihat clarifies Mushaf source',
     !homeCleanup.resume && !homeCleanup.bookmarks && !homeCleanup.charity && !homeCleanup.dayWeekDots &&
     !mushafUi.reciteBtn && !mushafUi.voicePanel &&
     twoColOk &&
     mushafUi.surahLabelHeight > 0 && mushafUi.surahLabelHeight <= 36 &&
-    /أدوات/.test(mushafUi.menuSummary) &&
+    /المزيد/.test(mushafUi.menuSummary) &&
     /من نص المصحف نفسه/.test(mutNoteTxt || '') && !/\bالعليم\b/.test(mutNoteTxt || ''),
     JSON.stringify({ homeCleanup, twoColOk, actionRects, mushafUi }));
 

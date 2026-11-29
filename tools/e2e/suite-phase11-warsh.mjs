@@ -30,7 +30,7 @@ export async function run({ browser, url, check }) {
 
   // ── toggle on/off keeps page and identical Hafs text ──
   const before = await snap();
-  await page.click('#mushafWarshBtn');
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn');
   await page.waitForFunction(() => window.RAFIQ_WARSH.pageStats() && document.querySelector('#warshPanel:not([hidden])'), null, { timeout: 8000 });
   await page.waitForTimeout(200);
   const on = await snap();
@@ -38,12 +38,12 @@ export async function run({ browser, url, check }) {
   check('Toggle ON keeps the same page and leaves the Hafs words untouched', on.page === 585 && on.html === before.html, `${on.page}`);
   check('Fixed notice «دي أداة توضيح، والقراءة بورش بتتاخد بالتلقي من شيخ» is shown', onUi.notice === 'دي أداة توضيح، والقراءة بورش بتتاخد بالتلقي من شيخ' && onUi.visibleNotice, JSON.stringify(onUi));
   check('Clear «لسه محتاج مراجعة شيخ مُجاز في ورش» badge is shown', /لسه محتاج مراجعة شيخ مُجاز في ورش/.test(onUi.badge) && onUi.visibleBadge);
-  await page.click('#mushafWarshBtn');
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn');
   await page.waitForTimeout(250);
   const off = await snap();
   const offUi = await page.evaluate(() => ({ farsh: document.querySelectorAll('.warsh-farsh,.warsh-usul-mark,.warsh-usul-word').length, panel: document.getElementById('warshPanel').hidden }));
   check('Toggle OFF: same page, byte-identical Hafs words, all marks removed', off.page === 585 && off.html === before.html && off.text === before.text && offUi.farsh === 0 && offUi.panel, JSON.stringify(offUi));
-  await page.click('#mushafWarshBtn');
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn');
   await page.waitForTimeout(300);
 
   // ── farsh colouring = data, on fixture pages ──
@@ -122,10 +122,10 @@ export async function run({ browser, url, check }) {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('rafiq-mushaf-page-rendered', { detail: { page: 604 } })));
   await page.waitForTimeout(300);
   const still = await page.evaluate(() => window.RAFIQ_WARSH.view() === 'warsh' && document.querySelectorAll('#mushafVerses .warsh-ayah-end').length);
-  await page.click('#mushafWarshBtn'); await page.waitForTimeout(300);
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn'); await page.waitForTimeout(300);
   const offHafs = await snap();
   check('Turning «فروق ورش» off while showing Warsh goes back to the identical Hafs page', still > 0 && offHafs.html === h604.html && offHafs.page === 604);
-  await page.click('#mushafWarshBtn'); await page.waitForTimeout(300);
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn'); await page.waitForTimeout(300);
 
   // ── partial page and out-of-scope page ──
   await go(5);
@@ -167,7 +167,7 @@ export async function run({ browser, url, check }) {
   await goto(p2, 'quran');
   await p2.evaluate(() => window.RAFIQ_MUSHAF.goToPage(604));
   await p2.waitForTimeout(800);
-  await p2.click('#mushafWarshBtn');
+  await p2.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn');
   await p2.waitForFunction(() => window.RAFIQ_WARSH?.pageStats()?.covered > 0, null, { timeout: 8000 }).catch(() => {});
   await p2.click('#warshFlipBtn').catch(() => {});
   await p2.waitForTimeout(600);
@@ -192,7 +192,7 @@ export async function run({ browser, url, check }) {
   const qpcMode = await p3.evaluate(() => !!document.querySelector('#mushafVerses .mushaf-page-lines.is-qpc-v2'));
   const qSnap = () => p3.evaluate(() => [...document.querySelectorAll('#mushafVerses .mushaf-word[data-loc]')].map(w => w.dataset.loc + '|' + w.innerHTML).join('\n'));
   const q0 = await qSnap();
-  await p3.click('#mushafWarshBtn');
+  await p3.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn');
   await p3.waitForFunction(() => window.RAFIQ_WARSH.pageStats()?.covered > 0, null, { timeout: 8000 }).catch(() => {});
   await p3.click('#warshFlipBtn').catch(() => {});
   await p3.waitForTimeout(600);

@@ -1222,6 +1222,9 @@
       }catch{toast('تم نسخ النص');}
     });
     $('#mushafTop')?.addEventListener('click',e=>{if(e.target.closest('button,input,select,.mushaf-word.is-gharib-word,.mushaf-word.is-red-mistake-word,.mushaf-gharib-popover'))return;closeGharibPopover();closeRedWordPopover();});
+    // 29 نوفمبر: قايمة «المزيد» تتقفل لوحدها بعد ما تختار أداة (الحقول والسلايدر لأ)
+    document.querySelector('.mushaf-more-dropdown')?.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='mushafPageGoBtn'){const d=b.closest('details');if(d)d.open=false;}if(b&&b.id==='mushafPageGoBtn'){const d=b.closest('details');if(d)setTimeout(()=>{d.open=false},0);}});
+    document.addEventListener('click',e=>{const d=document.querySelector('.mushaf-more-menu[open]');if(d&&!d.contains(e.target))d.open=false;});
     $('#mushafLexiconBtn')?.addEventListener('click',()=>{closeGharibPopover();closeRedWordPopover();window.RAFIQ_MEM?.openLexicon?.();});
     document.addEventListener('rafiq-gharib-toggle',()=>{
       const box=$('#mushafVerses');

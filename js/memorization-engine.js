@@ -2984,7 +2984,7 @@
     repeatModal.className = 'mem-modal';
     const pointOptions = basePoints.map((pt, idx) => `<option value="${idx}">${esc(surah(pt.s)?.name || `سورة ${pt.s}`)} · آية ${pt.a}</option>`).join('');
     repeatModal.innerHTML = `<div class="mem-modal-backdrop"></div><div class="mem-modal-card repeat-mode-modal" role="dialog" aria-modal="true">
-      <button class="mem-modal-close" type="button" aria-label="إغلاق">×</button>
+      <button class="mem-modal-close repeat-exit-btn" type="button" aria-label="خروج من التكرار">→ خروج</button>
       <div class="mem-modal-kicker">🔁 وضع التكرار للحفظ بالإخفاء التدريجي</div>
       <h3 id="repeatRangeTitle">${esc(fallbackRange.label || rangeLabel(fallbackRange))}</h3>
       <div class="repeat-controls-grid">
@@ -3009,7 +3009,6 @@
         <button type="button" class="btn primary" id="repeatStartBtn">▶ ابدأ التكرار</button>
         <button type="button" class="btn" id="repeatNextPassBtn">المرة التالية ←</button>
         <button type="button" class="btn" id="repeatStopBtn" disabled>■ إيقاف</button>
-        <button type="button" class="btn" id="repeatRestoreBtn">👁 إظهار النص</button>
       </div>
     </div>`;
     document.body.appendChild(repeatModal);
@@ -3026,7 +3025,6 @@
     const startBtn = repeatModal.querySelector('#repeatStartBtn');
     const nextPassBtn = repeatModal.querySelector('#repeatNextPassBtn');
     const stopBtn = repeatModal.querySelector('#repeatStopBtn');
-    const restoreBtn = repeatModal.querySelector('#repeatRestoreBtn');
 
     fromSel.value = String(fromIdx);
     toSel.value = String(toIdx);
@@ -3103,7 +3101,6 @@
         el.onclick = () => el.classList.toggle('is-peeked');
       });
 
-      restoreBtn.textContent = restored ? '🙈 أعد الإخفاء التدريجي' : '👁 إظهار النص';
       stopBtn.disabled = !playing;
       startBtn.textContent = playing ? 'يعمل الآن…' : (currentPass > 0 && currentPass < targetCount ? '▶ تابع التكرار' : '▶ ابدأ التكرار');
       startBtn.disabled = playing;
@@ -3195,10 +3192,6 @@
     };
 
     stopBtn.onclick = () => stopPlayback('تم إيقاف التكرار مؤقتًا.');
-    restoreBtn.onclick = () => {
-      restored = !restored;
-      renderVersesAndCounter();
-    };
 
     fromSel.onchange = () => {
       fromIdx = Number(fromSel.value);
@@ -3225,7 +3218,16 @@
       renderVersesAndCounter();
     };
 
-    const closeRepeat = () => { cleanAudio(); closeModal(repeatModal); };
+    // الخروج: زرار «خروج» فوق، أو الضغط برا، أو زرار الرجوع في الموبايل/المتصفح.
+    const thisModal = repeatModal;
+    const onBack = () => { if (thisModal.isConnected) { cleanAudio(); closeModal(thisModal); } };
+    try { history.pushState({ rafiqRepeat: 1 }, ''); } catch {}
+    window.addEventListener('popstate', onBack, { once: true });
+    const closeRepeat = () => {
+      cleanAudio(); closeModal(thisModal);
+      window.removeEventListener('popstate', onBack);
+      try { if (history.state && history.state.rafiqRepeat) history.back(); } catch {}
+    };
     repeatModal.querySelector('.mem-modal-close').onclick = closeRepeat;
     repeatModal.querySelector('.mem-modal-backdrop').onclick = closeRepeat;
 

@@ -42,10 +42,10 @@
 
 <link href="css/ambient-effects.css?v=d96a6214" rel="stylesheet"/>
 <link href="css/perfect-architecture.css?v=2c26f475" rel="stylesheet"/>
-    <link href="css/ui-enhancements.css?v=42820162" rel="stylesheet"/><link href="css/memorization-core.css?v=6137b0ea" rel="stylesheet"/><link href="css/mobile.css?v=5bf512a7" rel="stylesheet"/>
+    <link href="css/ui-enhancements.css?v=42820162" rel="stylesheet"/><link href="css/memorization-core.css?v=6137b0ea" rel="stylesheet"/><link href="css/mobile.css?v=a4bba903" rel="stylesheet"/>
     <link href="css/quran-ornaments.css?v=35c54f06" rel="stylesheet"/>
 <link href="css/mihrab-identity.css" rel="stylesheet"/>
-<link href="css/rafiq-luxe.css?v=78cbad7e" rel="stylesheet"/>
+<link href="css/rafiq-luxe.css?v=9a56a889" rel="stylesheet"/>
 </head>
 <body>
 <div class="rq-ambient" aria-hidden="true"></div>
@@ -342,30 +342,32 @@
 <div class="mushaf-current"><b id="mushafSurahTitle">صفحة 1</b><span id="mushafSurahMeta">الفاتحة · الجزء 1</span></div>
 <button class="action" id="mushafNext" type="button" title="الصفحة التالية">التالية ←</button>
 <details class="mushaf-more-menu">
-  <summary class="action" aria-label="المزيد من أدوات المصحف" title="أدوات إضافية">أدوات ▾</summary>
+  <summary class="action" aria-label="المزيد من أدوات المصحف" title="أدوات إضافية">المزيد ▾</summary>
   <div class="mushaf-more-dropdown">
+    <p class="mushaf-more-label">روح لـ</p>
+    <div class="mushaf-jump-bar" id="mushafJumpBar">
+      <label class="mushaf-jump-field"><span>صفحة</span><input id="mushafPageInput" type="number" min="1" max="604" value="1" inputmode="numeric" aria-label="الانتقال إلى صفحة"/><button class="action" id="mushafPageGoBtn" type="button">انتقال</button></label>
+      <label class="mushaf-jump-field"><span>سورة</span><select id="mushafSurahSelect" aria-label="الانتقال إلى سورة"></select></label>
+      <label class="mushaf-jump-field"><span>جزء</span><select id="mushafJuzSelect" aria-label="الانتقال إلى جزء"></select></label>
+    </div>
+    <p class="mushaf-more-label">أدوات الصفحة</p>
+  <button class="action" id="mushafComfortBtn" type="button" title="آية واحدة واضحة بخط أكبر ومسافات أوسع">Aa القراءة المريحة</button>
+  <button class="action" id="mushafWarshBtn" type="button" aria-pressed="false" title="فروق رواية ورش على الصفحة نفسها">فروق ورش</button>
+  <button class="action" id="mushafI3rabBtn" type="button" hidden="" title="دروس نحو من الآيات اللي إنت حافظها">إعراب</button>
     <button class="action" id="mushafMaskBtn" type="button" aria-pressed="false" title="تسميع ذاتي (إخفاء/كشف الآيات)"><span class="ayah-ico" data-ico="eyeoff"></span> تسميع</button>
     <button class="action" id="randomAyahBtn" type="button" title="آية عشوائية"><span class="ayah-ico" data-ico="shuffle"></span> عشوائي</button>
     <button class="action mushaf-focus-btn" id="mushafFocusBtn" type="button" aria-pressed="false" title="وضع القراءة المركّزة"><span class="ayah-ico" data-ico="focus"></span> تركيز</button>
     <button class="action" id="mushafLexiconBtn" type="button" title="قاموسي (الكلمات التي مررت بها)">📖 قاموسي</button>
+    <div id="ayahSearchWrap"><input id="ayahSearchInput" type="search" placeholder="ابحث في السور…" autocomplete="off" aria-label="ابحث في السور"/></div>
+    <div id="fontSizeControl"><span>حجم الخط</span><input id="fontSizeSlider" type="range" min="16" max="36" step="1" value="25"/><span id="fontSizeLabel">25px</span></div>
   </div>
 </details>
-</div>
-<div class="mushaf-jump-bar" id="mushafJumpBar">
-  <label class="mushaf-jump-field"><span>صفحة</span><input id="mushafPageInput" type="number" min="1" max="604" value="1" inputmode="numeric" aria-label="الانتقال إلى صفحة"/><button class="action" id="mushafPageGoBtn" type="button">انتقال</button></label>
-  <label class="mushaf-jump-field"><span>سورة</span><select id="mushafSurahSelect" aria-label="الانتقال إلى سورة"></select></label>
-  <label class="mushaf-jump-field"><span>جزء</span><select id="mushafJuzSelect" aria-label="الانتقال إلى جزء"></select></label>
 </div>
 <div class="mushaf-page-actions" id="mushafPageActions">
   <button class="action" id="mushafListenPageBtn" type="button">▶ استماع للصفحة</button>
   <button class="action" id="mushafRepeatPageBtn" type="button">🔁 تكرار للحفظ</button>
-  <button class="action" id="mushafComfortBtn" type="button" title="آية واحدة واضحة بخط أكبر ومسافات أوسع">Aa القراءة المريحة</button>
-  <button class="action" id="mushafWarshBtn" type="button" aria-pressed="false" title="فروق رواية ورش على الصفحة نفسها">فروق ورش</button>
-  <button class="action" id="mushafI3rabBtn" type="button" hidden="" title="دروس نحو من الآيات اللي إنت حافظها">إعراب</button>
   <button class="action primary" id="mushafMemorizePageBtn" type="button">✦ أضف لحفظ اليوم</button>
 </div>
-<div id="ayahSearchWrap"><input id="ayahSearchInput" type="search" placeholder="ابحث في السور…" autocomplete="off" aria-label="ابحث في السور"/></div>
-<div id="fontSizeControl"><span>حجم الخط</span><input id="fontSizeSlider" type="range" min="16" max="36" step="1" value="25"/><span id="fontSizeLabel">25px</span></div>
 <div class="command mushaf-loading" hidden="" id="mushafLoading"></div>
 <div class="mushaf-font-warning" hidden="" id="mushafFontWarning" role="status" aria-live="polite">
   <span id="mushafFontWarningText">خط مصحف المدينة لهذه الصفحة يحتاج اتصالًا بالإنترنت أول مرة لتحميله وحفظه. يُعرض الآن النص العثماني بنفس تقسيم الصفحات والسطور.</span>
@@ -627,8 +629,8 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="js/tajweed-parser.js?v=b9066255"></script>
-<script src="js/content-manager.js?v=f04903db"></script>
-<script src="js/feature-loader.js"></script><script src="js/app.js?v=437807cc"></script><script src="js/memorization-engine.js?v=41d1a0d8"></script><script src="js/tasmee-engine.js?v=e92dcf0d"></script><script src="js/tasmee.js?v=cfad5196"></script>
+<script src="js/content-manager.js?v=52549adf"></script>
+<script src="js/feature-loader.js"></script><script src="js/app.js?v=437807cc"></script><script src="js/memorization-engine.js?v=3bc184cb"></script><script src="js/tasmee-engine.js?v=e92dcf0d"></script><script src="js/tasmee.js?v=cfad5196"></script>
 <script src="js/settings.js?v=9c025db1"></script><script src="js/quran-index.js?v=7f0c4a4d"></script><script src="js/mobile-shell.js?v=88ed5773"></script>
 <script src="js/sw-register.js"></script>
 <script>window.RAFIQ_AMBIENT_MODE='combined';</script>
@@ -700,9 +702,9 @@
 
 })();
 </script>
-<script src="js/mushaf-premium.js?v=c65f83e2"></script>
+<script src="js/mushaf-premium.js?v=c8cb5056"></script>
 <script src="js/comfort-reader.js?v=0f69422b"></script>
-<script src="js/warsh-diff.js?v=ae1a6318"></script>
+<script src="js/warsh-diff.js?v=58519337"></script>
 <script src="js/i3rab-lessons.js?v=2b6a2f4f"></script>
 <script src="js/companion-card.js"></script>
 <script src="js/isnad-tree.js"></script>

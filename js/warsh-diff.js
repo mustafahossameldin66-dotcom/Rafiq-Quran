@@ -76,14 +76,14 @@
       <p class="warsh-badge" id="warshBadge" role="note">⚠ ${esc(BADGE)}</p>
       <div class="warsh-controls">
         <div class="warsh-filter" role="group" aria-label="فلتر الفروق">
-          <button type="button" class="action" data-warsh-filter="farsh" aria-pressed="false">فرش بس</button>
-          <button type="button" class="action" data-warsh-filter="usul" aria-pressed="false">أصول بس</button>
-          <button type="button" class="action" data-warsh-filter="both" aria-pressed="false">الاتنين</button>
+          <button type="button" class="action" data-warsh-filter="farsh" aria-pressed="false" title="فرش = كلمات معيّنة ورش بيقرأها بشكل مختلف">كلمات معيّنة</button>
+          <button type="button" class="action" data-warsh-filter="usul" aria-pressed="false" title="أصول = قواعد عامة بتتكرر في القرآن كله (زي المد والإمالة)">قواعد عامة</button>
+          <button type="button" class="action" data-warsh-filter="both" aria-pressed="false">الكل</button>
         </div>
         <button type="button" class="action primary" id="warshFlipBtn">اقلب الصفحة لورش</button>
       </div>
       <p class="warsh-status" id="warshStatus" role="status" aria-live="polite"></p>
-      <p class="warsh-legend"><span class="warsh-legend-farsh">كلمة ملوّنة</span> = فرش (دوس عليها تشوف ورش) · <span class="warsh-legend-usul">●</span> في الهامش = أصول السطر</p>
+      <p class="warsh-legend"><span class="warsh-legend-farsh">كلمة ملوّنة</span> = كلمة معيّنة ورش بيقرأها مختلف (دوس عليها تشوف قراءة ورش) · <span class="warsh-legend-usul">●</span> في الهامش = قاعدة عامة في السطر ده (زي المد أو الإمالة)</p>
       <details class="warsh-about"><summary>المصدر وإزاي اتعملت الفروق</summary><div id="warshAbout"></div></details>`;
     anchor.after(p);
     p.querySelectorAll('[data-warsh-filter]').forEach(b => b.addEventListener('click', () => { prefs.filter = b.dataset.warshFilter; savePrefs(); apply(); }));
@@ -129,8 +129,8 @@
     flip.textContent = view === 'warsh' ? 'ارجع لحفص' : 'اقلب الصفحة لورش';
     flip.setAttribute('aria-pressed', String(view === 'warsh'));
     if (!has) status.textContent = `البيانات مش متاحة لسه للصفحة دي. المتاح دلوقتي: ${SCOPE_TXT}.`;
-    else if (st.covered < st.total) status.textContent = `جزء من الصفحة بس فيه بيانات (المتاح: ${SCOPE_TXT}). في الجزء ده: ${st.farsh} فرش · ${st.usul} أصول. القلب لورش متاح للصفحات الكاملة بس.`;
-    else status.textContent = `في الصفحة دي: ${st.farsh} كلمة فرش · ${st.usul} كلمة فيها أصول${view === 'warsh' ? ' · معروض دلوقتي: نص ورش' : ''}.`;
+    else if (st.covered < st.total) status.textContent = `جزء من الصفحة بس فيه بيانات (المتاح: ${SCOPE_TXT}). في الجزء ده: ${st.farsh} كلمة مختلفة · ${st.usul} كلمة فيها قاعدة عامة. القلب لورش متاح للصفحات الكاملة بس.`;
+    else status.textContent = `في الصفحة دي: ${st.farsh} كلمة مختلفة · ${st.usul} كلمة فيها قاعدة عامة${view === 'warsh' ? ' · معروض دلوقتي: نص ورش' : ''}.`;
   }
 
   /* ── decorations ── */
@@ -168,7 +168,7 @@
       mk.className = 'warsh-usul-mark';
       mk.dataset.locs = locs.join(',');
       const names = [...new Set(locs.flatMap(l => data.words[l].u))].map(ruleName);
-      mk.setAttribute('aria-label', `أصول ورش في السطر ده: ${names.join('، ')}`);
+      mk.setAttribute('aria-label', `قواعد ورش العامة في السطر ده: ${names.join('، ')}`);
       mk.textContent = String(locs.length);
       line.appendChild(mk);
     }
@@ -271,8 +271,8 @@
   function showFarsh(el) {
     const loc = el.dataset.loc, r = data.words[loc];
     const usul = (r.u || []).map(ruleName);
-    showPopover(el, `<p class="warsh-pop-title">فرش</p>${wordRow(loc)}
-      ${usul.length ? `<p class="warsh-pop-meta">وكمان في الكلمة أصول: ${esc(usul.join('، '))}</p>` : ''}
+    showPopover(el, `<p class="warsh-pop-title">كلمة ورش بيقرأها مختلف</p>${wordRow(loc)}
+      ${usul.length ? `<p class="warsh-pop-meta">وكمان فيها قاعدة عامة: ${esc(usul.join('، '))}</p>` : ''}
       <p class="warsh-pop-mech">${esc(MECH)}</p>`);
   }
   function showUsul(mark) {
@@ -282,7 +282,7 @@
     locs.forEach(l => b?.querySelector(`.mushaf-word[data-loc="${l}"]`)?.classList.add('warsh-usul-focus'));
     const rules = [...new Set(locs.flatMap(l => data.words[l].u))];
     const rows = locs.map(l => `${wordRow(l)}<p class="warsh-pop-rule">${esc(data.words[l].u.map(ruleName).join('، '))}</p>`).join('');
-    showPopover(mark, `<p class="warsh-pop-title">أصول ورش في السطر ده</p>${rows}
+    showPopover(mark, `<p class="warsh-pop-title">قواعد ورش العامة في السطر ده</p>${rows}
       <div class="warsh-pop-explain">${rules.map(id => `<p><b>${esc(ruleName(id))}:</b> ${esc(NO_EXPLAIN)}</p>`).join('')}<p class="warsh-pop-meta">${esc(EXPLAIN_REF)}</p></div>
       <p class="warsh-pop-mech">${esc(MECH)}</p>`);
   }

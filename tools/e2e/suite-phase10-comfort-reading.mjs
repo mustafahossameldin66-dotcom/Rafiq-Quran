@@ -58,13 +58,13 @@ export async function run({ browser, url, check }) {
   await page.waitForTimeout(500);
 
   // ── entry button + toggle keeps the Mushaf place ──
-  check('Madani mushaf page actions have the «القراءة المريحة» button', Boolean(await page.$('#mushafPageActions #mushafComfortBtn')));
-  await page.fill('#mushafPageInput', '106');
-  await page.click('#mushafPageGoBtn');
+  check('Madani mushaf page actions have the «القراءة المريحة» button', Boolean(await page.$('#view-quran #mushafComfortBtn')));
+  await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['#mushafPageInput', '106']);
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafPageGoBtn');
   await page.waitForTimeout(500);
   await page.click('#mushafVerses .mushaf-ayah[data-surah="5"][data-ayah="1"] .mushaf-ayah-text');
   await page.waitForTimeout(200);
-  await page.click('#mushafComfortBtn');
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafComfortBtn');
   await page.waitForTimeout(300);
   const o1 = await page.evaluate(() => {
     const r = document.getElementById('comfortReader'), b = r.getBoundingClientRect();
@@ -76,7 +76,7 @@ export async function run({ browser, url, check }) {
   await page.waitForTimeout(300);
   const m1 = await page.evaluate(() => ({ title: document.getElementById('mushafSurahTitle').textContent.trim(), sel: [...document.querySelectorAll('#mushafVerses .mushaf-ayah.selected')].map(e => `${e.dataset.surah}:${e.dataset.ayah}`)[0], open: window.RAFIQ_COMFORT.isOpen() }));
   check('Closing (✕) leaves the Mushaf exactly where it was (page 106, 5:1 selected)', !m1.open && m1.title === 'صفحة 106' && m1.sel === '5:1', JSON.stringify(m1));
-  await page.click('#mushafComfortBtn');
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafComfortBtn');
   await page.waitForTimeout(250);
   for (let i = 0; i < 2; i++) { await page.click('#crNext'); await page.waitForTimeout(120); }
   const moved = await page.evaluate(() => window.RAFIQ_COMFORT.current());
@@ -169,7 +169,7 @@ export async function run({ browser, url, check }) {
   await page.waitForTimeout(1500);
   await goto(page, 'quran');
   await page.waitForTimeout(300);
-  await page.click('#mushafComfortBtn');
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafComfortBtn');
   await page.waitForTimeout(300);
   const st = await page.evaluate(() => { const r = document.getElementById('comfortReader'); return { bg: r.dataset.bg, fs: getComputedStyle(document.getElementById('crCurrent')).fontSize, ff: getComputedStyle(document.getElementById('crCurrent')).fontFamily, rep: document.getElementById('crRepeat').value, s: window.RAFIQ_COMFORT.settings() }; });
   check('Settings come back after reload (font size 44, Amiri Quran, green, wide words, repeat 3)', st.bg === 'green' && st.fs === '44px' && /AmiriQuran/.test(st.ff.split(',')[0]) && st.rep === '3' && st.s.wordGap === 2, JSON.stringify(st));

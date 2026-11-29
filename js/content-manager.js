@@ -372,7 +372,7 @@
             try{
               const r=indexedDB.open('rafiq-data',1);
               r.onupgradeneeded=()=>r.result.createObjectStore('cache');
-              r.onsuccess=()=>{const db=r.result;const tx=db.transaction('cache','readwrite');tx.objectStore('cache').put(data,'rafiq-quran-uthmani-v2');};
+              r.onsuccess=()=>{const db=r.result;/* 29 نوفمبر: كتابة القرآن كله في IndexedDB كانت بتحصل مع كل فتحة وبتقّل الموبايل؛ دلوقتي مرة واحدة بس، ووقت فراغ المتصفح */const idle=window.requestIdleCallback||(f=>setTimeout(f,3000));const k=db.transaction('cache','readonly').objectStore('cache').getKey('rafiq-quran-uthmani-v2');k.onsuccess=()=>{if(k.result)return;idle(()=>{try{db.transaction('cache','readwrite').objectStore('cache').put(data,'rafiq-quran-uthmani-v2');}catch{}});};};
             }catch{}
             return data;
           }

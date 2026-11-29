@@ -105,11 +105,9 @@ export async function run({ browser, url, check }) {
     pass1Hidden === 0 && pass2Hidden > 0 && pass3Hidden > pass2Hidden && pass5Hidden === totalWords && totalWords > 0,
     `total=${totalWords} p1=${pass1Hidden} p2=${pass2Hidden} p3=${pass3Hidden} p5=${pass5Hidden}`);
 
-  // Restore text button
-  await page.click('#repeatRestoreBtn');
-  await page.waitForTimeout(100);
-  check('Restore text button reveals all words anytime',
-    await page.$$eval('.repeat-word.is-hidden', els => els.length) === 0);
+  // 29 Nov: زرار «إظهار النص» اتشال (النص ظاهر أصلًا)، وفيه زرار «خروج» واضح
+  check('Repeat mode has no redundant show-text button and has a visible exit button',
+    (await page.$$('#repeatRestoreBtn')).length === 0 && /خروج/.test(await page.textContent('.repeat-mode-modal .mem-modal-close') || ''));
   await page.click('.mem-modal-close');
   await page.waitForTimeout(200);
 

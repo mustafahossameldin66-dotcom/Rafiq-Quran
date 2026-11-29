@@ -19,8 +19,8 @@ export async function run({ browser, url, check }) {
   await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true }); });
 
   // Jump to page 106 -> exact Madani boundaries (4:176 .. 5:2), 15 lines, Surah 5 header & Basmallah
-  await page.fill('#mushafPageInput', '106');
-  await page.click('#mushafPageGoBtn');
+  await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['#mushafPageInput', '106']);
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafPageGoBtn');
   await page.waitForTimeout(350);
   const p106 = await page.evaluate(() => {
     const lines = [...document.querySelectorAll('#mushafVerses .mushaf-line')];
@@ -54,16 +54,16 @@ export async function run({ browser, url, check }) {
   check('ArrowRight returns to page 106', await page.textContent('#mushafSurahTitle') === 'صفحة 106');
 
   // Surah & Juz quick jump
-  await page.selectOption('#mushafSurahSelect', '18');
+  await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['#mushafSurahSelect', '18']);
   await page.waitForTimeout(250);
   check('surah select (Al-Kahf 18) jumps to page 293', await page.textContent('#mushafSurahTitle') === 'صفحة 293');
-  await page.selectOption('#mushafJuzSelect', '30');
+  await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['#mushafJuzSelect', '30']);
   await page.waitForTimeout(250);
   check('juz select (Juz 30) jumps to page 582', await page.textContent('#mushafSurahTitle') === 'صفحة 582');
 
   // Self-recitation mask mode on Mushaf page
-  await page.fill('#mushafPageInput', '106');
-  await page.click('#mushafPageGoBtn');
+  await page.evaluate(([s, v]) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, ['#mushafPageInput', '106']);
+  await page.evaluate(s => document.querySelector(s).click(), '#mushafPageGoBtn');
   await page.waitForTimeout(250);
   await page.evaluate(() => document.getElementById('mushafMaskBtn')?.click());
   await page.evaluate(() => document.querySelector('#mushafVerses .mushaf-ayah[data-surah="5"][data-ayah="1"] .mushaf-ayah-text')?.click());

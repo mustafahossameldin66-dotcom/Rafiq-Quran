@@ -2208,12 +2208,35 @@ body.mushaf-index-open .mushaf-index {
 .mushaf-more-menu summary::-webkit-details-marker {
   display: none;
 }
+.mushaf-more-label {
+  margin: 4px 2px 0;
+  font-size: 12px;
+  opacity: .7;
+}
+.mushaf-more-dropdown .mushaf-jump-bar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.mushaf-more-dropdown #fontSizeControl,
+.mushaf-more-dropdown #ayahSearchWrap {
+  margin: 0;
+  padding: 0;
+}
 .mushaf-more-dropdown {
   position: absolute;
   left: 0;
   top: calc(100% + 6px);
   z-index: 50;
   min-width: 150px;
+  /* 29 نوفمبر: «المزيد» بقى فيه كل أدوات الصفحة غير الأساسية، فعرضه أكبر ويتسكرول لو طويل */
+  width: min(320px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
   padding: var(--sp-2);
   display: flex;
   flex-direction: column;
@@ -2664,6 +2687,20 @@ body.surface-open {
 }
 body:is(.performance-lite, [data-fx="2"], [data-fx="3"]) :is(.card, .sidebar, .today-focus, .mem-panel, .modal-card) {
   background: rgba(4, 24, 18, 0.80) !important;
+}
+/* 29 نوفمبر: على الموبايل الـblur على الكروت والشريط السفلي كان أتقل حاجة وقت السكرول
+   (والحاكم ما بيقيسش لما الخلفية ثابتة)، فبيتشال على شاشات اللمس الصغيرة ويتعوّض بخلفية شبه معتمة بنفس اللون. */
+@media (max-width: 760px) and (pointer: coarse) {
+  :root, body { --glass-blur: none; }
+  :is(.card, .sidebar, .mem-panel, .modal-card) { background: rgba(4, 24, 18, 0.80) !important; }
+  :is(.bottom-nav, .floating-player, .mem-modal-card, .quick-tafsir-sheet, .mushaf-toolbar) { background: rgba(4, 22, 17, 0.92) !important; }
+  /* العناصر الثابتة على الشاشة (شريط التنقل، المشغل، خلفية القايمة) كانت بتعمل blur مع كل فريم سكرول.
+     كروت صفحة «النهارده» سايبينها زي ما هي عشان شكلها. */
+  html body :is(#bottomNav, .bottom-nav, #floatingPlayer, .floating-player, .mobile-more-backdrop, .topbar) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html body :is(#bottomNav, #floatingPlayer) { background: rgba(4, 22, 17, 0.96) !important; }
 }
 
 /* تقليص الجزيئات الزائدة وطبقات الزينة غير المرئية */
