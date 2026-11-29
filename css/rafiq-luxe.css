@@ -7,13 +7,50 @@
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ألوان هادية: مينت/زمرد للحواف، والذهبي بس للتفعيل والتركيز */
-  --lx-gold: #e2c06a;
-  --lx-gold-hi: #f6dc8a;
-  --lx-gold-soft: #ecd69b;
+  /* Phase 1 Design Tokens — ألوان الهوية الحالية (زمردي + ذهبي) */
+  --surface-1: rgba(3, 20, 16, 0.44);
+  --surface-2: rgba(5, 28, 22, 0.56);
+  --surface-3: rgba(8, 38, 30, 0.72);
+
+  --gold: #e2c06a;
+  --gold-hi: #f6dc8a;
+  --gold-soft: #ecd69b;
+
+  --text-primary: #eef5f0;
+  --text-secondary: #c5d9ce;
+  --text-muted: #93afa1;
+
+  --r-sm: 12px;
+  --r-md: 20px;
+  --r-lg: 24px;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.52);
+
+  --t-fast: 150ms ease-out;
+  --t-base: 200ms ease-out;
+  --t-slow: 250ms ease-out;
+
+  --font-quran: 'AmiriQuran', 'Amiri', serif;
+
+  --bg-scrim: rgba(1, 10, 7, 0.38);
+
+  /* Aliases للتوافق مع القواعد الحالية */
+  --lx-gold: var(--gold);
+  --lx-gold-hi: var(--gold-hi);
+  --lx-gold-soft: var(--gold-soft);
   --lx-cream: #f4efdc;
-  --lx-text: #e4eee7;
-  --lx-muted: #8ea89b;
+  --lx-text: var(--text-primary);
+  --lx-muted: var(--text-muted);
   --lx-jade: #6fd0a0;
   --lx-jade-hi: #a6efc8;
 
@@ -21,8 +58,8 @@
   --lx-line-strong: rgba(236, 206, 120, 0.50);
   --lx-line-hover: rgba(214, 192, 112, 0.34);
 
-  --lx-r-panel: 22px;
-  --lx-r-row: 14px;
+  --lx-r-panel: var(--r-md);
+  --lx-r-row: var(--r-sm);
   --lx-r-field: 16px;
 
   /* لوح: زجاج داكن بلون السديم، الخلفية الحية بتبان من وراه */
@@ -152,7 +189,20 @@ body {
   opacity: calc(0.02 + var(--voice, 0) * 0.16) !important;
 }
 
-/* تعتيم الأطراف: عمق «القبة» وراحة للقراءة فوق السديم */
+/* تعتيم متدرج حسب الشاشة: مركز اليوم أخف، المصحف أغمق للقراءة، فضاء التلاوة الأوضح */
+body[data-view="home"] {
+  --bg-scrim: rgba(1, 10, 7, 0.24);
+}
+body[data-view="quran"] {
+  --bg-scrim: rgba(1, 10, 7, 0.60);
+}
+body[data-view="plan"],
+body[data-view="recitations"],
+body[data-view="progress"],
+body[data-view="settings"] {
+  --bg-scrim: rgba(1, 10, 7, 0.42);
+}
+
 .celestial-sanctuary::after {
   content: "";
   position: absolute;
@@ -160,7 +210,16 @@ body {
   z-index: 3;
   pointer-events: none;
   background:
-    radial-gradient(135% 105% at 50% 42%, rgba(0, 8, 5, 0.04) 45%, rgba(0, 6, 4, 0.50) 100%);
+    radial-gradient(135% 105% at 50% 42%, var(--bg-scrim) 38%, rgba(0, 6, 4, 0.62) 100%);
+  transition: background var(--t-slow);
+}
+
+/* إيقاف حركة الخلفية عند إخفاء التاب أو تفعيل تقليل الحركة */
+body.is-bg-paused .celestial-sanctuary::before,
+body.is-bg-paused .royal-islamic-damask,
+body[data-motion="off"] .celestial-sanctuary::before,
+body[data-motion="off"] .royal-islamic-damask {
+  animation-play-state: paused !important;
 }
 
 @keyframes lxDrift {
@@ -197,8 +256,6 @@ body[data-mode="simple"] .royal-islamic-damask {
 :is(body, body[data-surface]) .card,
 :is(body, body[data-surface]) .hero,
 :is(body, body[data-surface]) .today-focus,
-:is(body, body[data-surface]) .resume-card,
-:is(body, body[data-surface]) .charity-card,
 :is(body, body[data-surface]) .charity-priority-card,
 :is(body, body[data-surface]) .mushaf-index,
 :is(body, body[data-surface]) .mushaf-toolbar,
@@ -206,7 +263,7 @@ body[data-mode="simple"] .royal-islamic-damask {
 :is(body, body[data-surface]) .recitation-groups,
 :is(body, body[data-surface]) .mem-core-head,
 :is(body, body[data-surface]) .mem-panel,
-:is(body, body[data-surface]) .mem-today-card,
+:is(body, body[data-surface])
 :is(body, body[data-surface]) .progress-kpi,
 :is(body, body[data-surface]) .home-daily-details,
 :is(body, body[data-surface]) .daily-card,
@@ -214,10 +271,8 @@ body[data-mode="simple"] .royal-islamic-damask {
 :is(body, body[data-surface]) .stat,
 :is(body, body[data-surface]) .study-card,
 :is(body, body[data-surface]) .quran-box,
-:is(body, body[data-surface]) .galaxy-shell,
-:is(body, body[data-surface]) .session-card,
+:is(body, body[data-surface]) :is(body, body[data-surface]) .session-card,
 :is(body, body[data-surface]) .zikr-card,
-:is(body, body[data-surface]) .khatmah-summary-card,
 :is(body, body[data-surface]) .plan-flow-card,
 :is(body, body[data-surface]) .plan-section-card,
 :is(body, body[data-surface]) .review-mode-card,
@@ -225,7 +280,6 @@ body[data-mode="simple"] .royal-islamic-damask {
 :is(body, body[data-surface]) .bookmark-home-card,
 :is(body, body[data-surface]) .weekly-review-preview,
 :is(body, body[data-surface]) .tajweed-reader-card,
-:is(body, body[data-surface]) .onboarding-notify-card,
 :is(body, body[data-surface]) .floating-player,
 :is(body, body[data-surface]) .bottom-nav,
 :is(body, body[data-surface]) .mem-modal-card,
@@ -253,7 +307,6 @@ body[data-mode="simple"] .royal-islamic-damask {
 
 :is(body, body[data-surface]) .card:hover,
 :is(body, body[data-surface]) .today-focus:hover,
-:is(body, body[data-surface]) .resume-card:hover,
 :is(body, body[data-surface]) .activity-card:hover,
 :is(body, body[data-surface]) .zikr-card:hover,
 :is(body, body[data-surface]) .daily-card:hover {
@@ -265,8 +318,8 @@ body[data-mode="simple"] .royal-islamic-damask {
 }
 
 /* كروت جوه كروت: سطح غائر بدون blur تاني (أخف على العين وعلى الجهاز) */
-body :is(.card, .mem-panel, .today-focus, .hero, .resume-card, .sidebar, .mushaf-index)
-  :is(.card, .stat, .progress-kpi, .mem-today-card, .daily-card, .activity-card, .zikr-card, .study-card, .khatmah-summary-card, .plan-section-card) {
+body :is(.card, .mem-panel, .today-focus, .hero, .sidebar, .mushaf-index)
+  :is(.card, .stat, .progress-kpi, .daily-card, .activity-card, .study-card, .plan-section-card) {
   background: var(--lx-row-bg) !important;
   border: 1px solid var(--lx-line) !important;
   border-radius: 18px !important;
@@ -283,19 +336,16 @@ body .nav-more > summary,
 body .nav-more-items button,
 body .mushaf-surah-btn,
 body .quick button,
-body .adhkar-cat-btn,
 body .today-focus-task,
 body .journey-row,
 body .mem-range-row,
 body .week-detail-row,
 body .timeline-node,
 body .surface-option,
-body .schedule-item,
 body .plan-choice,
 body .onboarding-choice,
 body .step-box,
 body .ayah-study-tab,
-body .one-ayah-tab,
 body .bottom-nav button,
 body .btn,
 body .action,
@@ -323,17 +373,14 @@ body .nav-more > summary:hover,
 body .nav-more-items button:hover:not(.active),
 body .mushaf-surah-btn:hover:not(.active),
 body .quick button:hover,
-body .adhkar-cat-btn:hover:not(.active),
 body .today-focus-task:hover,
 body .journey-row:hover,
 body .mem-range-row:hover,
 body .timeline-node:hover,
 body .surface-option:hover,
-body .schedule-item:hover,
 body .plan-choice:hover,
 body .onboarding-choice:hover,
 body .ayah-study-tab:hover:not(.active),
-body .one-ayah-tab:hover:not(.active),
 body .bottom-nav button:hover:not(.active),
 body .btn:hover:not(.primary),
 body .action:hover,
@@ -354,9 +401,7 @@ body .step-action-btn:hover {
 body .nav button.active,
 body .nav-more-items button.active,
 body .mushaf-surah-btn.active,
-body .adhkar-cat-btn.active,
 body .ayah-study-tab.active,
-body .one-ayah-tab.active,
 body .bottom-nav button.active,
 body .surface-option.selected,
 body .plan-choice.selected,
@@ -455,7 +500,7 @@ body .mushaf-index-head {
    4) خانات الإدخال — نفس حقل «ابحث عن سورة…»
    ─────────────────────────────────────────────────────────────────────────────── */
 body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]),
-body select,
+body select:not(.cr-select),
 body textarea {
   background: var(--lx-field-bg) !important;
   border: 1px solid var(--lx-line) !important;
@@ -473,7 +518,7 @@ body textarea::placeholder {
 }
 
 body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):focus,
-body select:focus,
+body select:not(.cr-select):focus,
 body textarea:focus {
   outline: none !important;
   border-color: var(--lx-line-strong) !important;
@@ -888,127 +933,6 @@ body .vivid-preview     { --pv-a: 0.44; --pv-o: 0.95; --pv-g: 0.75; }
 body .cinematic-preview { --pv-a: 0.58; --pv-o: 1;    --pv-g: 1; }
 
 /* ───────────────────────────────────────────────────────────────────────────────
-   10) سماء الحفظ — من نفس عالم الخلفية: شفافة، نجوم خافتة تلمع، ونجوم محفوظة ذهبية مضيئة
-   ─────────────────────────────────────────────────────────────────────────────── */
-@keyframes lxSkyTwinkle {
-  0%, 100% { opacity: 0.45; }
-  50%      { opacity: 1; }
-}
-
-@keyframes lxStarFlare {
-  0%, 100% { opacity: 0.55; transform: scale(0.85) rotate(0deg); }
-  50%      { opacity: 1;    transform: scale(1.15) rotate(8deg); }
-}
-
-:is(body, body[data-surface]) .hifz-sky {
-  min-height: clamp(440px, 64vh, 640px) !important;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(226, 192, 106, 0.10) 0%, transparent 46%),
-    radial-gradient(ellipse at 50% 50%, rgba(2, 14, 12, 0.20) 0%, rgba(2, 14, 12, 0.07) 62%, transparent 100%) !important;
-  border: 1px solid var(--lx-line) !important;
-  border-radius: 20px !important;
-  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.22) !important;
-}
-
-:is(body, body[data-surface]) .hifz-sky::before {
-  opacity: 0.55 !important;
-  background: repeating-radial-gradient(ellipse at 50% 50%, transparent 0 64px, rgba(150, 226, 196, 0.07) 65px 66px, transparent 67px 118px) !important;
-}
-
-/* ملحوظة: فيه ~20 قاعدة قديمة !important على النجوم (clip-path ثماني + حواف بنية)،
-   فبنكتب الرسم من جديد بنفس السلسلة الكاملة + أولوية أعلى، ونسيب حركة الطفو الأصلية زي ما هي. */
-
-/* نجمة لسه ما اتحفظتش: نقطة نعناعية ناعمة بتلمع ببطء */
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star {
-  width: 30px !important;
-  height: 30px !important;
-  opacity: 1 !important;
-  filter: none !important;
-}
-
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star::before {
-  content: "" !important;
-  left: 50% !important;
-  top: 50% !important;
-  width: 6px !important;
-  height: 6px !important;
-  transform: translate(-50%, -50%) !important;
-  clip-path: none !important;
-  border-radius: 50% !important;
-  background: radial-gradient(circle, #e8fbf2 0 30%, rgba(150, 226, 196, 0.55) 58%, transparent 76%) !important;
-  box-shadow: 0 0 9px rgba(150, 226, 196, 0.40) !important;
-  animation: lxSkyTwinkle var(--duration, 5.5s) ease-in-out var(--delay, 0s) infinite;
-}
-
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star span {
-  opacity: 0 !important;
-}
-
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star::after {
-  content: none !important;
-}
-
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star:hover::before,
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star:focus-visible::before {
-  box-shadow: 0 0 14px rgba(150, 226, 196, 0.80) !important;
-  animation: none;
-  opacity: 1;
-}
-
-/* نجمة محفوظة: قلب ذهبي متوهج + نقطة بيضاء + وميض متقاطع زي نجوم الخلفية */
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active::before {
-  width: 12px !important;
-  height: 12px !important;
-  background: radial-gradient(circle, #fffbe2 0 22%, #f6dc8a 40%, rgba(226, 192, 106, 0.55) 62%, transparent 76%) !important;
-  box-shadow: 0 0 10px rgba(255, 235, 170, 0.95), 0 0 26px rgba(226, 192, 106, 0.55), 0 0 48px rgba(111, 208, 160, 0.20) !important;
-}
-
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active span {
-  opacity: 1 !important;
-  width: 3px !important;
-  height: 3px !important;
-  background: #fffdf0 !important;
-  box-shadow: 0 0 6px 2px rgba(255, 244, 192, 0.90) !important;
-}
-
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active::after {
-  content: "" !important;
-  position: absolute !important;
-  left: 50% !important;
-  top: 50% !important;
-  width: 36px !important;
-  height: 36px !important;
-  margin: -18px 0 0 -18px !important;
-  border-radius: 0 !important;
-  opacity: 1;
-  background:
-    linear-gradient(90deg, transparent, rgba(255, 236, 170, 0.80), transparent) center / 100% 1px no-repeat,
-    linear-gradient(0deg, transparent, rgba(255, 236, 170, 0.80), transparent) center / 1px 100% no-repeat !important;
-  box-shadow: none !important;
-  animation: lxStarFlare 3.8s ease-in-out infinite;
-}
-
-:is(body, body[data-surface]) .galaxy-legend span {
-  background: var(--lx-row-bg);
-  border: 1px solid var(--lx-line);
-  border-radius: 999px;
-  padding: 6px 14px;
-  color: #b9d0c5;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star::before,
-  :is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active::after {
-    animation: none;
-  }
-}
-
-body[data-motion="off"] .galaxy-shell .hifz-sky .hifz-star::before,
-body[data-motion="off"] .galaxy-shell .hifz-sky .hifz-star.active::after {
-  animation: none !important;
-}
-
-/* ───────────────────────────────────────────────────────────────────────────────
    11) تباين أعلى — ألواح أغمق، حدود أوضح، خلفية أهدأ، نص أبيض
    ─────────────────────────────────────────────────────────────────────────────── */
 body.a11y-contrast {
@@ -1044,7 +968,7 @@ body.a11y-contrast .mushaf-surah-meta {
 }
 
 :is(body, body[data-surface]) :is(.view h1, .view h2, .view h3, .section-head h1, .section-head h2, .card h2, .card h3,
-  .hero h2, .today-focus h2, .sky-home h2, .galaxy-header h3, .modal-head h3, .mem-panel h3, .mem-core-head h2,
+  .hero h2, .today-focus h2, .sky-home h2, .modal-head h3, .mem-panel h3, .mem-core-head h2,
   .plan-flow-card h3, .plan-section-card h3, .study-card h3, .daily-card h3, .activity-card h3, .charity-copy h3) {
   font-family: var(--font-heading) !important;
   font-weight: 700 !important;
@@ -1062,7 +986,7 @@ body.a11y-contrast .mushaf-surah-meta {
   font-size: clamp(22px, 2.5vw, 30px) !important;
 }
 
-:is(body, body[data-surface]) :is(.card h3, .modal-head h3, .mem-panel h3, .galaxy-header h3) {
+:is(body, body[data-surface]) :is(.card h3, .modal-head h3, .mem-panel h3) {
   font-size: clamp(19px, 2vw, 22px) !important;
 }
 
@@ -1076,85 +1000,8 @@ body[data-daypart="evening"]  { --dp-gold-rgb: 234, 176, 82;  --lx-gold: #e8b458
 body[data-daypart="night"]    { --dp-gold-rgb: 222, 184, 112; --lx-gold: #dcbc76; --lx-gold-hi: #ecd091; --lx-gold-soft: #e6d09f; }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   14) الآية هي البطل — آية اليوم (مركز اليوم) وبطاقات المصحف
+   14) بطاقات المصحف: الأزرار أهدى — الأساسي بس عليه لمسة
    ═══════════════════════════════════════════════════════════════════════════════ */
-:is(body, body[data-surface]) .one-ayah-card {
-  padding: clamp(20px, 3.4vw, 36px) clamp(16px, 4vw, 44px) clamp(16px, 2.4vw, 24px) !important;
-}
-
-:is(body, body[data-surface]) .one-ayah-frame {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-
-:is(body, body[data-surface]) .one-ayah-text {
-  font-size: clamp(30px, 4.4vw, 48px) !important;
-  line-height: 2.05 !important;
-  font-weight: 400 !important;
-  color: #fbf6e2 !important;
-  text-align: center;
-  text-wrap: balance;
-  padding: clamp(14px, 3vw, 30px) 0 !important;
-  text-shadow: 0 0 28px rgba(var(--dp-gold-rgb), 0.18);
-}
-
-:is(body, body[data-surface]) .one-ayah-meta {
-  text-align: center;
-  font-size: 13px !important;
-  color: var(--lx-muted) !important;
-  margin-bottom: 2px !important;
-}
-
-/* كل اللي حوالين الآية أهدى وأصغر */
-:is(body, body[data-surface]) .one-ayah-header {
-  opacity: 0.82;
-  margin-bottom: 4px;
-}
-
-:is(body, body[data-surface]) .one-ayah-badge {
-  font-size: 11.5px !important;
-  padding: 3px 10px !important;
-}
-
-:is(body, body[data-surface]) .one-ayah-card .one-ayah-cycle {
-  font-size: 12px !important;
-  padding: 4px 10px !important;
-  background: transparent !important;
-  border-color: transparent !important;
-  color: var(--lx-muted) !important;
-  box-shadow: none !important;
-}
-
-:is(body, body[data-surface]) .one-ayah-tabs {
-  justify-content: center !important;
-  gap: 6px !important;
-  margin-top: 4px !important;
-}
-
-:is(body, body[data-surface]) .one-ayah-card .one-ayah-tab {
-  font-size: 12.5px !important;
-  padding: 6px 13px !important;
-  border-radius: 999px !important;
-  background: transparent !important;
-  border: 1px solid transparent !important;
-  box-shadow: none !important;
-  color: var(--lx-muted) !important;
-}
-
-:is(body, body[data-surface]) .one-ayah-card .one-ayah-tab.active {
-  background: rgba(var(--dp-gold-rgb), 0.12) !important;
-  border-color: rgba(var(--dp-gold-rgb), 0.30) !important;
-  color: #f6e9bd !important;
-}
-
-:is(body, body[data-surface]) .one-ayah-card .btn.primary {
-  padding: 8px 18px !important;
-  font-size: 13px !important;
-}
-
-/* بطاقات المصحف: الأزرار أهدى — الأساسي بس عليه لمسة */
 :is(body, body[data-surface]) .mushaf-ayah-actions .ayah-action-btn {
   font-size: 12px !important;
   padding: 6px 11px !important;
@@ -1185,58 +1032,20 @@ body[data-daypart="night"]    { --dp-gold-rgb: 222, 184, 112; --lx-gold: #dcbc76
    15) المحراب الضوئي (تجريبي) — قوس ضوء وضباب خلف آية اليوم. بدون حدود ولا زخرفة.
        بيتقفل من الإعدادات أو بـ body.mihrab-glow-off
    ═══════════════════════════════════════════════════════════════════════════════ */
-:is(body, body[data-surface]) .one-ayah-content {
-  position: relative;
-  isolation: isolate;
-}
 
-:is(body, body[data-surface]) .one-ayah-content::before,
-:is(body, body[data-surface]) .one-ayah-content::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  left: 50%;
-  transform: translateX(-50%);
-}
+
+
 
 /* القوس نفسه: ضوء ذهبي من فوق يتدرّج لزمردي، حواف مدفونة في blur */
-:is(body, body[data-surface]) .one-ayah-content::before {
-  top: -9%;
-  width: min(520px, 78%);
-  height: 98%;
-  border-radius: 50% 50% 0 0 / 34% 34% 0 0;
-  background: linear-gradient(180deg, rgba(var(--dp-gold-rgb), 0.20) 0%, rgba(30, 200, 150, 0.12) 42%, rgba(30, 200, 150, 0) 100%);
-  box-shadow: inset 0 24px 70px rgba(var(--dp-gold-rgb), 0.22), inset 0 0 90px rgba(30, 200, 150, 0.14);
-  filter: blur(14px);
-  animation: lxMihrabBreath 26s ease-in-out infinite alternate;
-}
+
 
 /* هالة ضباب ناعمة حوالين تاج القوس */
-:is(body, body[data-surface]) .one-ayah-content::after {
-  top: -16%;
-  width: min(780px, 100%);
-  height: 62%;
-  background: radial-gradient(ellipse at 50% 42%, rgba(var(--dp-gold-rgb), 0.15) 0%, rgba(30, 200, 150, 0.05) 50%, transparent 72%);
-  filter: blur(10px);
-}
 
-@keyframes lxMihrabBreath {
-  from { opacity: 0.72; }
-  to   { opacity: 1; }
-}
 
-body.mihrab-glow-off .one-ayah-content::before,
-body.mihrab-glow-off .one-ayah-content::after {
-  display: none;
-}
 
-body[data-motion="off"] .one-ayah-content::before {
-  animation: none;
-}
 
 @media (prefers-reduced-motion: reduce) {
-  :is(body, body[data-surface]) .one-ayah-content::before { animation: none; }
+  
 }
 
 .exp-tag {
@@ -1303,162 +1112,6 @@ body:has(.modal.open) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   17) سماء الحفظ في مركز اليوم + لحظة إضاءة النجمة
-   ═══════════════════════════════════════════════════════════════════════════════ */
-.sky-home-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.sky-home-head h2 { margin: 2px 0 4px !important; }
-
-.sky-home-head p {
-  margin: 0;
-  color: var(--lx-muted);
-  font-size: 14px;
-}
-
-.sky-home-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.sky-home-meta b {
-  font-family: var(--font-heading);
-  font-size: 22px;
-  color: var(--lx-gold-soft);
-  white-space: nowrap;
-}
-
-:is(body, body[data-surface]) .sky-home .hifz-sky {
-  min-height: clamp(250px, 36vh, 360px) !important;
-}
-
-/* السماء بتكبر مع الحفظ: توهج مركزي نسبته من --lit (عدد السور المحفوظة ÷ 114) */
-:is(body, body[data-surface]) .hifz-sky {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(var(--dp-gold-rgb), calc(0.04 + var(--lit, 0) * 0.24)) 0%, transparent calc(30% + var(--lit, 0) * 36%)),
-    radial-gradient(ellipse at 50% 50%, rgba(2, 14, 12, 0.20) 0%, rgba(2, 14, 12, 0.07) 62%, transparent 100%) !important;
-}
-
-@keyframes lxLitPop {
-  0%   { scale: 0.2; }
-  38%  { scale: 2.6; }
-  100% { scale: 1; }
-}
-
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.just-lit {
-  z-index: 4;
-  animation-name: hifzFloat, lxLitPop !important;
-  animation-duration: 6s, 2.4s !important;
-  animation-iteration-count: infinite, 1 !important;
-  animation-timing-function: ease-in-out, cubic-bezier(0.2, 0.9, 0.25, 1) !important;
-}
-
-.star-moment {
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: radial-gradient(ellipse at 50% 42%, rgba(var(--dp-gold-rgb, 226, 192, 106), 0.14), rgba(1, 8, 6, 0.84) 62%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  animation: lxModalFade 0.55s ease both;
-}
-
-.star-moment.leaving {
-  animation: lxMomentOut 0.4s ease both;
-}
-
-@keyframes lxMomentOut {
-  to { opacity: 0; }
-}
-
-.star-moment-card {
-  width: min(520px, 100%);
-  text-align: center;
-  padding: 30px 26px 24px;
-  border-radius: 26px;
-  background: linear-gradient(180deg, rgba(10, 40, 33, 0.90), rgba(4, 22, 19, 0.94));
-  border: 1px solid var(--lx-line-strong);
-  box-shadow: 0 34px 100px rgba(0, 0, 0, 0.65), 0 0 70px rgba(var(--dp-gold-rgb, 226, 192, 106), 0.16);
-  animation: lxModalRise 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) 0.1s both;
-}
-
-.star-moment-star {
-  width: 84px;
-  height: 84px;
-  margin: 0 auto 8px;
-  filter: drop-shadow(0 0 16px rgba(255, 226, 140, 0.85)) drop-shadow(0 0 44px rgba(226, 192, 106, 0.50));
-  animation: lxStarBloom 1.5s cubic-bezier(0.2, 0.9, 0.25, 1) both, lxStarPulse 4.5s ease-in-out 1.5s infinite;
-}
-
-@keyframes lxStarBloom {
-  0%   { transform: scale(0.1) rotate(-90deg); opacity: 0; }
-  60%  { transform: scale(1.25) rotate(8deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
-}
-
-@keyframes lxStarPulse {
-  0%, 100% { transform: scale(1); }
-  50%      { transform: scale(1.06); }
-}
-
-@keyframes lxFadeUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: none; }
-}
-
-.star-moment-title {
-  font-family: var(--font-heading);
-  font-size: clamp(22px, 3.6vw, 28px);
-  margin: 6px 0 12px;
-  color: #fff3cf;
-  animation: lxFadeUp 0.8s ease 0.55s both;
-}
-
-.star-moment-title b { color: var(--lx-gold-hi); }
-
-.star-moment-verse {
-  font-size: clamp(24px, 4vw, 32px);
-  line-height: 2.05;
-  margin: 6px 0 2px;
-  color: #f6f1dc;
-  animation: lxFadeUp 0.9s ease 0.85s both;
-}
-
-.star-moment-verse.plain {
-  font-family: var(--font-ui);
-  font-size: 17px;
-  color: #d9e6de;
-}
-
-.star-moment-ref {
-  display: block;
-  color: var(--lx-muted);
-  animation: lxFadeUp 0.9s ease 1.1s both;
-}
-
-.star-moment-close {
-  margin-top: 16px;
-  animation: lxFadeUp 0.9s ease 1.3s both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .star-moment, .star-moment-card, .star-moment-star, .star-moment-title,
-  .star-moment-verse, .star-moment-ref, .star-moment-close {
-    animation: none !important;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════════
    18) الموبايل — تركيبة مصمّمة للشاشات الصغيرة (مش ديسكتوب مضغوط)
        الأسباب الفعلية اللي اتعالجت: (1) الخلفية كانت بتتحجّم مع شريط العنوان فتنزلق أثناء السكرول
        (2) blur تقيل على عشرات كروت الآيات (3) صورة احتياطية بتتحرك كأنها صفحة مسطّحة
@@ -1503,16 +1156,9 @@ body:has(.modal.open) {
     animation: none !important;
   }
 
-  .one-ayah-content::before {
-    top: -4%;
-    width: 94%;
-    height: 90%;
-  }
+  
 
-  :is(body, body[data-surface]) .one-ayah-text {
-    font-size: clamp(27px, 7.4vw, 34px) !important;
-    line-height: 2 !important;
-  }
+  :is(body, body[data-surface]) 
 
   :is(body, body[data-surface]) :is(.view > .section-head h2, .section-head h2) {
     font-size: 26px !important;
@@ -1574,9 +1220,9 @@ body:has(.modal.open) {
 }
 
 @media (max-width: 760px) {
-  :is(body, body[data-surface]) :is(.progress-kpi, .khatmah-summary-card, .journey-row, .mem-today-card, .stat, .daily-card,
-    .activity-card, .zikr-card, .quick button, .study-card, .plan-section-card, .plan-flow-card, .review-mode-card,
-    .quranpedia-direct-card, .bookmark-home-card, .weekly-review-preview, .session-card, .resume-card) {
+  :is(body, body[data-surface]) :is(.progress-kpi, .stat, .daily-card,
+    .activity-card, .quick button, .study-card, .plan-section-card, .plan-flow-card, .review-mode-card,
+    .quranpedia-direct-card, .bookmark-home-card, .weekly-review-preview, .session-card) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -1605,10 +1251,7 @@ body:has(.modal.open) {
 .star-moment { z-index: 100000; }
 
 /* كارت سماء الحفظ في مركز اليوم: ارتفاعه على قد محتواه (كان فيه فراغ تحت السماء) */
-:is(body, body[data-surface]) .sky-home.galaxy-shell {
-  min-height: 0 !important;
-  height: auto !important;
-}
+
 
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -1635,14 +1278,6 @@ body[data-fx="3"] *, body[data-fx="3"] *::before, body[data-fx="3"] *::after {
 
 /* سماء الحفظ: 114 نجمة × أنيميشن لكل واحدة كانت 114+ أنيميشن شغّال. دلوقتي:
    النجوم ثابتة ومضيئة، وبس مجموعات صغيرة موزّعة بتلمع/بتطفو (~25 بدل 340) */
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star::before { animation: none; }
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star:nth-child(9n+1)::before  { animation: lxSkyTwinkle 6.5s ease-in-out infinite; }
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star:nth-child(11n+4)::before { animation: lxSkyTwinkle 9s ease-in-out 1.5s infinite; }
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active { animation: none; }
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active:nth-child(7n+3) { animation: hifzFloat 8s ease-in-out infinite; }
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active::after { animation: none; }
-:is(body, body[data-surface]) .galaxy-shell .hifz-sky .hifz-star.active:nth-child(5n+2)::after { animation: lxStarFlare 4.2s ease-in-out infinite; }
-
 /* السماء بره الشاشة = أنيميشنها واقف (identity.js بيحط .sky-paused بـIntersectionObserver) */
 .sky-paused, .sky-paused *, .sky-paused *::before, .sky-paused *::after {
   animation-play-state: paused !important;
@@ -1677,20 +1312,20 @@ body[data-surface="glass"] { --lx-p1: 0.54; --lx-p2: 0.66; --lx-blur: 16px; --lx
 
 /* كروت جوه كروت: تلوين خفيف بدون إطار ولا ظل */
 :is(body, body[data-surface]) :is(.card, .mem-panel, .today-focus, .hero, .resume-card, .sidebar, .mushaf-index)
-  :is(.card, .stat, .progress-kpi, .mem-today-card, .daily-card, .activity-card, .zikr-card, .study-card, .khatmah-summary-card, .plan-section-card) {
+  :is(.card, .stat, .progress-kpi, .daily-card, .activity-card, .study-card, .plan-section-card) {
   background: rgba(150, 226, 196, 0.035) !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
 
 /* صفوف الإعدادات والجداول: مسطّحة (كانت كل صف في صندوق بحدود) */
-:is(body, body[data-surface]) :is(.switch, .schedule-item, .journey-row, .week-detail-row) {
+:is(body, body[data-surface]) :is(.switch, .schedule-item, .week-detail-row) {
   background: rgba(150, 226, 196, 0.03) !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
 
-:is(body, body[data-surface]) :is(.card, .today-focus, .resume-card, .activity-card, .zikr-card, .daily-card):hover {
+:is(body, body[data-surface]) :is(.card, .today-focus, .resume-card, .activity-card, .daily-card):hover {
   box-shadow: var(--lx-panel-shadow) !important;
   border-color: var(--lx-line-hover) !important;
 }
@@ -1707,25 +1342,9 @@ body[data-surface="glass"] { --lx-p1: 0.54; --lx-p2: 0.66; --lx-blur: 16px; --lx
 /* ═══════════════════════════════════════════════════════════════════════════════
    21) فضاء التلاوة — مدخل في «التلاوات» + المشهد الغامر
    ═══════════════════════════════════════════════════════════════════════════════ */
-.recital-space-entry {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  position: relative;
-  overflow: hidden;
-  margin-bottom: 14px;
-}
 
-.recital-space-entry::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(60% 130% at 100% 50%, rgba(var(--dp-gold-rgb, 226, 192, 106), 0.15), transparent 70%),
-    radial-gradient(50% 110% at 0% 50%, rgba(30, 200, 150, 0.12), transparent 70%);
-}
+
+
 
 .rse-art {
   position: relative;
@@ -1747,12 +1366,9 @@ body[data-surface="glass"] { --lx-p1: 0.54; --lx-p2: 0.66; --lx-blur: 16px; --lx
 
 .rse-copy h3 { margin: 0 0 4px !important; }
 .rse-copy p  { margin: 0; color: var(--lx-muted); font-size: 14px; }
-.recital-space-entry .btn { position: relative; }
-
 @media (max-width: 760px) {
-  .recital-space-entry { padding: 16px !important; }
-  .recital-space-entry .btn { width: 100%; }
-}
+  
+  }
 
 
 
@@ -1772,9 +1388,7 @@ body[data-mode="simple"] {
 }
 
 body[data-mode="simple"] .celestial-sanctuary { display: none !important; }
-body[data-mode="simple"] .one-ayah-content::before,
-body[data-mode="simple"] .one-ayah-content::after,
-body[data-mode="simple"] .recital-space-entry::before { display: none !important; }
+body[data-mode="simple"] 
 body[data-mode="simple"] .btn.primary { box-shadow: none !important; }
 body[data-mode="simple"] .hifz-star::before, body[data-mode="simple"] .hifz-star::after { animation: none !important; }
 
@@ -1941,4 +1555,1610 @@ body a:focus-visible {
   body .action:hover {
     transform: none;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   1) القراءة المريحة (خانات شبه صلبة 85–92%، خطوط 16–17px، تباين أعلى للنصوص الثانوية)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 1.1 خانات قراءة شبه صلبة (85–92% تعتيم مع blur خفيف) لنصوص التفسير وأسباب النزول والمعاني والتجويد */
+:is(body, body[data-surface]) :is(
+  .ayah-study,
+  .ayah-detail,
+  .quranpedia-direct-card,
+  .asbab-ibtida-card,
+  .asbab-scholarly-content,
+  .source-content,
+  .tajweed-reader-card,
+  .ayah-tajweed-text,
+  .connected-pronunciation,
+  .taj-inspector,
+  .quick-tafsir-sheet,
+  .quick-tafsir-section
+) {
+  background: rgba(3, 18, 14, 0.88) !important;
+  border-color: rgba(226, 192, 106, 0.24) !important;
+}
+
+/* 1.2 زيادة حجم الخط الأساسي لنصوص الشرح إلى 16–17px، وارتفاع السطر 1.9–2 */
+:is(body, body[data-surface]) :is(
+  .ayah-detail p,
+  .source-content p,
+  .quick-tafsir-body p,
+  .quick-tafsir-section p,
+  #qtTafsirText,
+  #qtMeaningsText,
+  #qtAsbabText,
+  .asbab-scholarly-content p,
+  .step-box .step-desc,
+  .study-card p,
+  .mushaf-note,
+  .method-note,
+  .taj-inspector p,
+  .connected-pronunciation-text,
+  .connected-disclaimer,
+  .ayah-study-head p
+) {
+  font-size: 16.5px !important;
+  line-height: 1.95 !important;
+  color: #edf5f0 !important;
+  font-weight: 400 !important;
+  letter-spacing: normal !important;
+}
+
+/* 1.3 رفع تباين النصوص الثانوية والأوصاف الرمادية (لون أفتح وحجم لا يقل عن 14px) */
+:is(body, body[data-surface]) :is(
+  .step-box .step-tip,
+  .reciter-meta,
+  .download-scope small,
+  .section-head p,
+  .section-head.compact-head p,
+  .today-focus p,
+  .timeline-node .node-copy small,
+  .muted,
+  .step-box .step-kicker,
+  .source-kicker,
+  .quranpedia-source-note,
+  .rse-copy p,
+  .hero p
+) {
+  font-size: 14.5px !important;
+  color: #d6e8de !important;
+  opacity: 0.98 !important;
+  line-height: 1.7 !important;
+}
+
+/* 1.4 تعزيز وضع "تباين أعلى" ليكون أقوى أثراً */
+body.a11y-contrast {
+  --lx-p1: 0.94;
+  --lx-p2: 0.98;
+  --lx-a1: 0.88;
+  --lx-a2: 0.94;
+  --lx-line: rgba(236, 206, 120, 0.55);
+  --lx-line-hover: rgba(255, 230, 150, 0.85);
+  --lx-text: #ffffff;
+  --lx-muted: #e4efe8;
+}
+
+body.a11y-contrast :is(.card, .panel, .sidebar, .topbar, .today-focus, .resume-card) {
+  background: rgba(2, 14, 10, 0.95) !important;
+  border-color: rgba(226, 192, 106, 0.40) !important;
+}
+
+body.a11y-contrast .celestial-sanctuary::after {
+  background: rgba(0, 6, 4, 0.72) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   2) تبسيط الصفحة الرئيسية (زر ابدأ، الشريط العلوي، القائمة الجانبية)
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/* 2.1 زر "ابدأ جلسة اليوم" الأبرز والأكبر جهة اليمين أسفل العنوان مباشرة */
+.today-focus-head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 16px !important;
+}
+
+.today-focus-titles {
+  width: 100% !important;
+}
+
+.today-focus-btn-wrap {
+  margin-top: 14px !important;
+  display: flex !important;
+  justify-content: flex-start !important;
+}
+
+.today-focus-start {
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  padding: 15px 32px !important;
+  border-radius: 16px !important;
+  background: linear-gradient(135deg, #f4dc88 0%, #caa038 100%) !important;
+  color: #04160f !important;
+  box-shadow: 0 10px 28px rgba(226, 192, 106, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  transition: transform 0.22s ease, box-shadow 0.22s ease !important;
+}
+
+.today-focus-start:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 14px 36px rgba(226, 192, 106, 0.48) !important;
+}
+
+/* 2.3 تخفيف الشريط العلوي: عنصران ظاهران وقائمة مصغرة للباقي */
+.topbar {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin-bottom: 16px !important;
+}
+
+.topbar-brand {
+  font-family: var(--font-heading) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: var(--lx-gold) !important;
+  padding: 7px 16px !important;
+  border: 1px solid var(--lx-line) !important;
+  background: rgba(3, 18, 14, 0.65) !important;
+  border-radius: 999px !important;
+}
+
+.topbar-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.topbar-quick-menu {
+  position: relative !important;
+}
+
+.topbar-quick-trigger {
+  list-style: none !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--lx-line) !important;
+  color: var(--lx-gold) !important;
+  transition: all 0.2s ease !important;
+}
+
+.topbar-quick-trigger::-webkit-details-marker {
+  display: none !important;
+}
+
+.topbar-quick-trigger:hover {
+  background: rgba(226, 192, 106, 0.12) !important;
+  border-color: var(--lx-line-hover) !important;
+  color: var(--lx-gold-hi) !important;
+}
+
+.topbar-quick-dropdown {
+  position: absolute !important;
+  left: 0 !important;
+  top: calc(100% + 8px) !important;
+  background: rgba(3, 18, 14, 0.95) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid var(--lx-line) !important;
+  border-radius: 14px !important;
+  padding: 10px 12px !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  z-index: 50 !important;
+  min-width: 140px !important;
+}
+
+/* ==========================================================================
+   Phase 2 UX Refinements (Points 3-9)
+   ========================================================================== */
+
+/* Point 3 — Empty states: calm appearance, not disabled */
+.today-focus-task.is-calm-empty {
+  opacity: 0.84 !important;
+  border-style: dashed !important;
+  border-color: rgba(111, 208, 160, 0.25) !important;
+}
+.today-focus-task.is-calm-empty .today-focus-task-icon {
+  color: rgba(111, 208, 160, 0.65) !important;
+}
+
+/* Point 5 — Recitations screen: compact fields & clear button hierarchy */
+.recitations-control-grid {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  align-items: flex-end !important;
+}
+.recitation-field {
+  width: auto !important;
+  min-width: 140px !important;
+  max-width: 100% !important;
+  flex: 0 1 auto !important;
+}
+.recitation-field select {
+  width: auto !important;
+  min-width: 140px !important;
+  max-width: 100% !important;
+}
+.recitation-main-btn {
+  font-size: 16px !important;
+  padding: 13px 28px !important;
+  font-weight: 800 !important;
+}
+.recitations-control-actions .btn:not(.recitation-main-btn):not(.recitation-stop-btn) {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #d6e8de !important;
+  font-size: 13.5px !important;
+  padding: 9px 14px !important;
+}
+.recitation-stop-btn:not([disabled]) {
+  color: #f8b4b4 !important;
+  background: rgba(244, 112, 112, 0.14) !important;
+  border-color: rgba(244, 112, 112, 0.48) !important;
+}
+.recitation-stop-btn[disabled] {
+  opacity: 0.38 !important;
+  color: #8ea39b !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Point 7 — Settings: toggle state labels, collapsible appearance & perf descriptions */
+.toggle-with-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.toggle-state-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  min-width: 52px;
+  text-align: center;
+}
+.toggle-state-label.is-on {
+  background: rgba(111, 208, 160, 0.18);
+  color: #6fd0a0;
+  border: 1px solid rgba(111, 208, 160, 0.34);
+}
+.toggle-state-label.is-off {
+  background: rgba(255, 255, 255, 0.05);
+  color: #8ea39b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.settings-appearance-group {
+  margin-bottom: 16px;
+}
+.settings-collapse-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  padding: 18px 20px;
+  list-style: none;
+}
+.settings-collapse-head::-webkit-details-marker {
+  display: none;
+}
+.settings-collapse-head h3 {
+  margin: 0 0 4px;
+}
+.collapse-chevron {
+  font-size: 18px;
+  color: var(--lx-gold);
+  transition: transform 0.25s;
+}
+details[open] .collapse-chevron {
+  transform: rotate(180deg);
+}
+.settings-collapse-body {
+  padding: 0 12px 16px;
+}
+.perf-btn {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 10px 12px !important;
+}
+.perf-desc {
+  font-size: 11.5px;
+  color: #b7cbc1;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: center;
+}
+
+/* Point 8 — Maghrib seasonal note */
+.maghrib-seasonal-note {
+  display: block;
+  margin-top: 6px;
+  color: #dfca8b;
+  font-size: 13px;
+}
+
+/* Point 9 — Ayah panel balanced layout & safe bottom padding */
+#ayahStudyPanel,
+.ayah-study {
+  padding-bottom: clamp(88px, 12vh, 128px) !important;
+}
+#view-mushaf {
+  padding-bottom: clamp(88px, 12vh, 128px) !important;
+}
+.ayah-detail-grid {
+  grid-template-columns: 1fr !important;
+  align-items: stretch !important;
+}
+@media (min-width: 680px) {
+  .ayah-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .ayah-detail-grid .ayah-detail:nth-child(3):last-child {
+    grid-column: 1 / -1 !important;
+  }
+}
+.ayah-detail-grid .ayah-detail {
+  height: 100%;
+}
+
+
+
+/* ==========================================================================
+   Phase 2: الكروت والمكونات (زجاجي موحّد، لا كارت جوه كارت، 3 مستويات أزرار، شريط تقدم 6px)
+   ========================================================================== */
+
+/* 2.1 الكارت الزجاجي الموحّد للأسطح الكبيرة فقط */
+:is(body, body[data-surface]) :is(
+  .sidebar,
+  .card,
+  .hero,
+  .today-focus,
+  .mushaf-index,
+  .mushaf-toolbar,
+  .recitations-control,
+  .recitation-groups,
+  .mem-core-head,
+  .mem-panel,
+  .floating-player,
+  .bottom-nav,
+  .mem-modal-card,
+  .modal-card,
+  .quick-tafsir-sheet
+) {
+  background: rgba(5, 28, 22, 0.45) !important;
+  backdrop-filter: blur(16px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(120%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  padding: var(--sp-5) !important;
+  transition: border-color var(--t-base), box-shadow var(--t-base), background var(--t-base) !important;
+}
+
+/* إيقاف backdrop-filter على العناصر الصغيرة والفرعية */
+:is(body, body[data-surface]) :is(
+  .topbar,
+  .pill,
+  .btn,
+  .action,
+  .stat,
+  .progress-kpi,
+  .today-focus-task,
+  .ayah-detail,
+  .zikr-card,
+  .study-card,
+  .download-scope,
+  .reciter-card,
+  .perf-btn,
+  .a11y-btn,
+  .topbar-quick-dropdown,
+  .nav-more-items,
+  .nav button,
+  .tab
+) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2.2 ممنوع كارت جوه كارت: استخدام فواصل رفيعة أو خلفية خافتة بدون ظل أو blur */
+:is(.card, .today-focus, .mem-panel, .settings, .recitations-control) :is(
+  .card,
+  .stat,
+  .progress-kpi,
+  .study-card,
+  .ayah-detail,
+  .today-focus-task,
+  .download-scope,
+  .finish-card,
+  .week-detail,
+  .step-box
+) {
+  background: rgba(3, 20, 16, 0.24) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: var(--r-sm) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* الحدود المتقطعة لحالة "فاضي / غير مفعّل" فقط */
+.is-calm-empty,
+.empty-state,
+[data-empty="true"] {
+  border: 1px dashed rgba(150, 226, 196, 0.24) !important;
+  background: rgba(3, 20, 16, 0.20) !important;
+}
+
+/* 2.3 الذهبي للـ accent فقط؛ باقي الأيقونات والنصوص الثانوية بدرجة أخضر-رمادي فاتحة */
+.rq-ico {
+  vertical-align: -0.15em;
+  flex-shrink: 0;
+}
+.section-head p,
+.muted,
+.reciter-meta,
+.download-scope small {
+  color: var(--text-secondary) !important;
+}
+
+/* 2.4 أزرار بثلاث مستويات + حجم لمس 44px وحالات واضحة */
+.btn,
+.action,
+button.btn {
+  min-height: 44px !important;
+  border-radius: var(--r-sm) !important;
+  padding: var(--sp-2) var(--sp-4) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: var(--text-primary) !important;
+  transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast), box-shadow var(--t-fast) !important;
+}
+.btn:hover,
+.action:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+.btn.primary,
+button.btn.primary {
+  background: linear-gradient(135deg, var(--gold-hi), var(--gold)) !important;
+  border-color: transparent !important;
+  color: #071611 !important;
+  font-weight: 700 !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+.btn.primary:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 24px rgba(226, 192, 106, 0.26) !important;
+}
+.btn-tertiary,
+.btn.ghost,
+.study-open-tab {
+  min-height: 44px !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--text-secondary) !important;
+  box-shadow: none !important;
+}
+.btn-tertiary:hover,
+.btn.ghost:hover,
+.study-open-tab:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--text-primary) !important;
+}
+:is(.btn, .action, button, select, input, summary):focus-visible {
+  outline: 2px solid var(--gold) !important;
+  outline-offset: 2px !important;
+}
+.btn:active,
+.action:active {
+  transform: scale(0.98) !important;
+}
+
+/* 2.5 شريط تقدم أسمك (6px) بـ fill واضح */
+.progress-bar,
+.download-progress-bar,
+.rs-bar,
+.mem-progress-bar {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  overflow: hidden !important;
+}
+.progress-bar > i,
+.progress-bar > span,
+.download-progress-bar > i,
+.rs-bar > i,
+.mem-progress-bar > i {
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, var(--lx-jade), var(--gold)) !important;
+}
+
+/* ==========================================================================
+   Phase 3: مركز اليوم (تصغير كارت الآية، المحراب في الرئيسية فقط، شبكة الإحصائيات، حالة الصفر)
+   ========================================================================== */
+
+/* 3.1 تصغير كارت الآية وتخفيف التابات الثانوية في الهيرو */
+
+
+
+
+
+
+/* 3.2 المحراب في مركز اليوم فقط: قوس مدبب بسيط خلف الآية */
+.home-mihrab-arch {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, 75%);
+  height: 115%;
+  color: var(--gold);
+  opacity: 0.14;
+  pointer-events: none;
+  z-index: 0;
+}
+body:not([data-view="home"]) .home-mihrab-arch,
+body:not([data-view="home"]) .sky-arc {
+  display: none !important;
+}
+
+/* 3.3 إخفاء الشعلة والدائرة وكروت الإحصائيات عندما تكون كل القيم 0 */
+#view-home.is-zero-state .hero-activity-zone,
+#view-home.is-zero-state .stats,
+#view-home.is-zero-state .activity-strip {
+  display: none !important;
+}
+.home-zero-msg {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-sm);
+  border: 1px dashed rgba(150, 226, 196, 0.22);
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* 3.4 شبكة الإحصائيات بعرض متساوٍ، وتقليل padding كارت "هدأ الليل"، وتنسيق "ملامح يومك" */
+.stats {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: var(--sp-3) !important;
+}
+@media (max-width: 640px) {
+  .stats {
+    grid-template-columns: 1fr !important;
+  }
+}
+.hero {
+  padding: var(--sp-4) var(--sp-5) !important;
+}
+.home-daily-details {
+  padding: var(--sp-3) var(--sp-4) !important;
+}
+.home-daily-details summary {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: var(--sp-3) !important;
+  cursor: pointer;
+  list-style: none;
+}
+.home-daily-details summary::-webkit-details-marker {
+  display: none;
+}
+.home-daily-details summary > span:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ==========================================================================
+   Phase 4: المصحف (نص متصل، أزرار عند الضغط، فهرس drawer، شريط أدوات مختصر، سلايدر واضح)
+   ========================================================================== */
+
+/* 4.1 فهرس السور كـ Drawer عند الطلب */
+.mushaf-shell {
+  display: block !important;
+}
+.mushaf-index {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: min(320px, 86vw) !important;
+  max-height: 100vh !important;
+  z-index: 900 !important;
+  transform: translateX(105%);
+  transition: transform var(--t-slow);
+  overflow-y: auto;
+  border-radius: 0 var(--r-md) var(--r-md) 0 !important;
+}
+body.mushaf-index-open .mushaf-index {
+  transform: translateX(0);
+}
+
+/* 4.2 شريط الأدوات: 3 أزرار رئيسية + قائمة ... */
+.mushaf-more-menu {
+  position: relative;
+}
+.mushaf-more-menu summary {
+  list-style: none;
+  cursor: pointer;
+}
+.mushaf-more-menu summary::-webkit-details-marker {
+  display: none;
+}
+.mushaf-more-dropdown {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 50;
+  min-width: 150px;
+  padding: var(--sp-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  background: rgba(4, 22, 17, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-lg);
+}
+
+/* 4.3 سلايدر حجم الخط: track ظاهر وthumb ذهبي */
+#fontSizeSlider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18) !important;
+  outline: none;
+  cursor: pointer;
+}
+#fontSizeSlider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #071611;
+  cursor: pointer;
+}
+#fontSizeSlider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold);
+  border: 2px solid #071611;
+  cursor: pointer;
+}
+
+/* 4.4 عرض المصحف المدني صفحة صفحة (15 سطرًا — QUL KFGQPC V2) */
+.mushaf-drawer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mushaf-drawer-tab {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.03);
+  color: #b7cfc3;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mushaf-drawer-tab.active {
+  background: rgba(226,192,106,0.16);
+  border-color: rgba(226,192,106,0.42);
+  color: var(--gold-hi);
+}
+.mushaf-page-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  padding: 2px;
+}
+.mushaf-page-chip {
+  min-height: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+  color: #cde0d6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mushaf-page-chip.active,
+.mushaf-page-chip:hover {
+  background: rgba(226,192,106,0.18);
+  border-color: rgba(226,192,106,0.45);
+  color: var(--gold-hi);
+}
+.mushaf-jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: rgba(5, 28, 22, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--r-md);
+}
+.mushaf-jump-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #a9c5b8;
+  white-space: nowrap;
+}
+.mushaf-jump-field > span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mushaf-jump-field input[type="number"] {
+  width: 72px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(2, 16, 12, 0.65);
+  color: #f4ebd0;
+  text-align: center;
+}
+.mushaf-jump-field select {
+  min-height: 36px;
+  max-width: 170px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(2, 16, 12, 0.65);
+  color: #f4ebd0;
+}
+.mushaf-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mushaf-font-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(212, 175, 55, 0.11);
+  border: 1px solid rgba(226, 192, 106, 0.36);
+  color: #f3e1a6;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.mushaf-font-warning[hidden] {
+  display: none !important;
+}
+.inline-link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--gold);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#aboutModal a {
+  color: var(--gold-hi);
+  text-decoration: underline;
+}
+.mushaf-verses {
+  display: block !important;
+  max-width: 740px;
+  margin-inline: auto;
+  padding: 18px 24px !important;
+  background: rgba(5, 28, 22, 0.5) !important;
+  border: 1px solid rgba(226, 192, 106, 0.18) !important;
+  border-radius: var(--r-md) !important;
+  box-shadow: inset 0 0 42px rgba(226, 192, 106, 0.04), 0 18px 46px rgba(0, 0, 0, 0.28);
+  touch-action: pan-y;
+  outline: none;
+}
+.mushaf-verses.page-flip-next { animation: rafiqPageNext .24s ease-out; }
+.mushaf-verses.page-flip-prev { animation: rafiqPagePrev .24s ease-out; }
+@keyframes rafiqPageNext { from { opacity: .65; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes rafiqPagePrev { from { opacity: .65; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-verses.page-flip-next, .mushaf-verses.page-flip-prev { animation: none; }
+}
+body[data-motion="off"] .mushaf-verses.page-flip-next,
+body[data-motion="off"] .mushaf-verses.page-flip-prev { animation: none; }
+.mushaf-sheet-meta,
+.mushaf-sheet-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #b7cdbe;
+  padding: 4px 4px 10px;
+  border-bottom: 1px solid rgba(226, 192, 106, 0.14);
+  margin-bottom: 10px;
+}
+.mushaf-sheet-footer {
+  justify-content: center;
+  border-bottom: 0;
+  border-top: 1px solid rgba(226, 192, 106, 0.14);
+  padding: 10px 4px 2px;
+  margin: 12px 0 0;
+  color: var(--gold);
+  font-weight: 700;
+}
+.mushaf-page-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  direction: rtl;
+}
+.mushaf-line {
+  width: 100%;
+  min-height: 2.05em;
+}
+.mushaf-line-surah {
+  margin: 6px 0 4px;
+}
+.mushaf-page-surah-banner {
+  padding: 8px 14px !important;
+  margin: 0 !important;
+}
+.mushaf-page-surah-banner .surah-main-name {
+  font-size: clamp(19px, 2.4vw, 25px) !important;
+  margin: 0 !important;
+}
+.mushaf-page-surah-banner .surah-meta-row {
+  font-size: 11px !important;
+  margin-top: 2px !important;
+}
+.mushaf-line-basm {
+  text-align: center;
+  padding: 2px 0 6px;
+}
+.mushaf-line-basm .basmala-text {
+  font-family: 'UthmanicHafs', var(--font-quran), 'Amiri', serif !important;
+  font-size: clamp(19px, 2.5vw, 26px) !important;
+  color: #f6e7b8;
+}
+.mushaf-line-ayah {
+  display: block;
+  width: 100%;
+  direction: rtl;
+  font-size: var(--ayah-font-size, 25px);
+  line-height: 2.15;
+}
+.mushaf-line-ayah.is-justified {
+  text-align: justify !important;
+  text-align-last: justify !important;
+}
+.mushaf-line-ayah.is-centered {
+  text-align: center !important;
+  text-align-last: center !important;
+}
+.mushaf-page-lines.is-qpc-v2 .mushaf-ayah-text {
+  font-family: var(--qpc-page-font), var(--font-quran) !important;
+}
+.mushaf-page-lines.is-unicode-fallback .mushaf-ayah-text {
+  font-family: 'UthmanicHafs', var(--font-quran), 'Amiri', serif !important;
+}
+.mushaf-ayah {
+  display: inline !important;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+.mushaf-ayah-ref {
+  display: none !important;
+}
+.mushaf-ayah-text {
+  display: inline !important;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background var(--t-fast);
+}
+.mushaf-word {
+  display: inline;
+}
+.mushaf-ayah.in-task-range .mushaf-ayah-text {
+  background: rgba(64, 205, 157, 0.11);
+}
+.mushaf-ayah.selected .mushaf-ayah-text {
+  background: rgba(226, 192, 106, 0.18);
+}
+#mushafVerses.mask-mode .mushaf-word {
+  filter: blur(7px);
+  opacity: 0.24;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+#mushafVerses.mask-mode .mushaf-ayah-text.revealed .mushaf-word {
+  filter: none;
+  opacity: 1;
+}
+.mushaf-ayah-actions {
+  display: none !important;
+}
+
+/* 4.5 خلفية نافذة المشاركة متسقة مع الزجاج */
+#ayahShareModal,
+.share-modal-backdrop {
+  background: rgba(1, 10, 7, 0.72) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+
+/* ==========================================================================
+   Phase 5: فضاء التلاوة (فانوس علوي بعيد، آية كبيرة بـscrim، مشغل زجاجي ثابت، سحب التقدم، إخفاء السكرول)
+   ========================================================================== */
+
+
+
+/* الفانوس عنصر ambient علوي لا يلمس الآية */
+/* الآية هي البطل مع scrim داكن خفيف وانتقال fade ناعم */
+
+
+
+
+/* لوح المشغل الزجاجي الثابت أسفل الشاشة */
+
+
+
+
+/* شريط التقدم القابل للسحب */
+
+
+
+
+/* زر الإغلاق أكبر وأوضح */
+
+
+/* ==========================================================================
+   Phase 6: النصوص والأخطاء (Bidi، بادج رحلة الحفظ، فصل نص الشعلة، تباين النصوص الصغيرة)
+   ========================================================================== */
+
+/* عزل اتجاه الأرقام والنسب (0 / 114 بدلاً من 114 / 0) */
+#homeMemProgress bdi,
+#progressMem bdi,
+#memSurahCount bdi,
+#memJuzCount bdi,
+#hifzProgress bdi {
+  unicode-bidi: isolate;
+  direction: ltr;
+  display: inline-block;
+}
+
+/* توحيد شارة "رحلة الحفظ" وتأثير الورد بألوان الهوية (الزمردي والذهبي بدل الأزرق) */
+.mem-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px !important;
+  font-weight: 700;
+  color: var(--gold-hi) !important;
+  background: rgba(226, 192, 106, 0.10) !important;
+  border: 1px solid rgba(226, 192, 106, 0.28) !important;
+}
+
+
+
+/* فصل نص "شعلة النشاط" أسفل الشعلة بدون تداخل وبلا إيموجي */
+.hero-flame-beacon {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--sp-2) !important;
+  min-height: auto !important;
+}
+.hero-flame-art {
+  height: 196px !important;
+  transform: scale(calc(0.76 + var(--activity-intensity, 0.22) * 0.28)) !important;
+}
+.hero-flame-copy {
+  position: static !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  margin-top: var(--sp-1) !important;
+}
+.hero-flame-copy::before {
+  content: "شعلة النشاط" !important;
+  color: var(--gold) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+}
+
+/* تكبير النصوص الصغيرة الرمادية ورفع التباين (>= 4.5:1) */
+.brand small,
+.sidebar-footer,
+#mushafCacheStatus,
+.hero p,
+.section-head p,
+.mem-showcase-head p,
+.mushaf-surah-meta,
+.activity-card span,
+.activity-card small {
+  font-size: 13.5px !important;
+  color: #cfe2d8 !important;
+  line-height: 1.75 !important;
+  opacity: 1 !important;
+}
+
+/* ==========================================================================
+   Phase 7: أداء وإمكانية وصول (تقليل الجزيئات والـblur، سلاسة الموبايل، focus-visible)
+   ========================================================================== */
+
+:root {
+  --glass-blur: blur(16px) saturate(120%);
+}
+body.performance-lite,
+body[data-fx="2"],
+body[data-fx="3"],
+body.surface-open {
+  --glass-blur: none;
+}
+
+/* ربط backdrop-filter بمتغيّر قابل للتعطيل مع إزالة blur عن الكروت الداخلية */
+:is(
+  .sidebar,
+  .card,
+  .today-focus,
+  .one-ayah-card,
+  .hero,
+  .activity-mini-panel,
+  .memorization-showcase,
+  .mushaf-index,
+  .recitations-control,
+  .recitation-groups,
+  .mem-core-head,
+  .mem-panel,
+  .floating-player,
+  .bottom-nav,
+  .mem-modal-card,
+  .modal-card,
+  .quick-tafsir-sheet
+) {
+  backdrop-filter: var(--glass-blur) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+}
+.mem-today-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body:is(.performance-lite, [data-fx="2"], [data-fx="3"]) :is(.card, .sidebar, .today-focus, .mem-panel, .modal-card) {
+  background: rgba(4, 24, 18, 0.80) !important;
+}
+
+/* تقليص الجزيئات الزائدة وطبقات الزينة غير المرئية */
+.emeralds,
+.celestial-jewels,
+.ambient-stars-extra,
+.ambient-lanterns,
+.sky-ornament,
+.star-glint:nth-child(n+10) {
+  display: none !important;
+}
+body.is-bg-paused :is(.star-glint, .hero-flame-aura, .hero-flame-svg *, .progress-flame-visual *, .rafiq-ambient-fx *),
+body.performance-lite :is(.star-glint, .hero-flame-aura, .hero-flame-svg *, .rafiq-ambient-fx *) {
+  animation-play-state: paused !important;
+}
+
+/* تحسين أداء الشاشات الصغيرة وشريط التنقل السفلي */
+@media (max-width: 760px) {
+  .sidebar {
+    display: none !important;
+  }
+  .bottom-nav {
+    display: grid !important;
+    padding: 6px !important;
+    border-radius: var(--r-md) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+  }
+  .bottom-nav button {
+    min-height: 48px !important;
+    color: #cfe2d8 !important;
+  }
+  .bottom-nav button:focus-visible {
+    outline: 2px solid var(--gold) !important;
+    outline-offset: 2px !important;
+  }
+  :is(.card, .today-focus, .hero, .mem-panel, .mushaf-verses) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(5, 28, 22, 0.72) !important;
+  }
+}
+
+/* ==========================================================================
+   تثبيت تدفق المصحف المتصل + عناصر التحكم الاختيارية في فضاء التلاوة
+   ========================================================================== */
+:is(body, body[data-surface]) #mushafVerses {
+  display: block !important;
+  direction: rtl !important;
+  padding: 18px 24px !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah,
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah:hover,
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah.selected {
+  display: inline !important;
+  position: static !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  content-visibility: visible !important;
+  contain: none !important;
+  transform: none !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah::after {
+  display: none !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah-ref {
+  display: none !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah-text {
+  display: inline !important;
+  padding: 1px 3px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: inherit !important;
+  font-size: var(--ayah-font-size, 25px) !important;
+  line-height: 2.15 !important;
+  color: #f7f2df !important;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background var(--t-fast);
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-page-lines.is-qpc-v2 .mushaf-ayah-text {
+  font-family: var(--qpc-page-font), var(--font-quran) !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-page-lines.is-unicode-fallback .mushaf-ayah-text {
+  font-family: 'UthmanicHafs', var(--font-quran), 'Amiri', serif !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah:hover .mushaf-ayah-text {
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah.in-task-range .mushaf-ayah-text {
+  background: rgba(64, 205, 157, 0.12) !important;
+}
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah.selected .mushaf-ayah-text,
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah.reciting .mushaf-ayah-text {
+  background: rgba(226, 192, 106, 0.18) !important;
+  color: #fff8e2 !important;
+}
+/* ── Mushaf ayah actions: hidden by default, floating toolbar when selected ── */
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah-actions,
+:is(body, body[data-surface]) #mushafVerses .mushaf-ayah.selected .mushaf-ayah-actions {
+  /* Hide the in-flow copy completely — a fixed toolbar is used instead */
+  display: none !important;
+  position: static !important;
+}
+/* Floating action bar shown via JS .mushaf-ayah.selected data-attribute */
+#mushafAyahBar {
+  position: fixed !important;
+  bottom: 24px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 1200 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: var(--sp-2) !important;
+  max-width: calc(100vw - 24px) !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  padding: var(--sp-2) var(--sp-4) !important;
+  background: rgba(3, 20, 16, 0.96) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(226, 192, 106, 0.32) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06) !important;
+}
+body:not([data-view="quran"]) #mushafAyahBar,
+#mushafAyahBar[hidden] { display: none !important; }
+#mushafAyahBar .ayah-action-btn {
+  background: transparent !important;
+  border: 0 !important;
+  color: #c9ded3 !important;
+  font-size: 13px !important;
+  padding: 8px 12px !important;
+  border-radius: 999px !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  transition: background var(--t-fast), color var(--t-fast) !important;
+  min-height: 36px !important;
+  white-space: nowrap !important;
+}
+#mushafAyahBar .ayah-action-btn:hover {
+  background: rgba(226, 192, 106, 0.14) !important;
+  color: var(--gold-hi) !important;
+}
+#mushafAyahBar .ayah-action-btn-close {
+  color: rgba(255,255,255,0.4) !important;
+  font-size: 16px !important;
+  padding: 8px 10px !important;
+  margin-right: 4px !important;
+  border-right: 1px solid rgba(255,255,255,0.1) !important;
+}
+
+/* أدوات فضاء التلاوة الإضافية: القارئ، السرعة، والتكرار */
+.rs-extra-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.rs-extra-select,
+.rs-extra-btn {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.rs-extra-select {
+  max-width: 210px;
+}
+.rs-extra-select:hover,
+.rs-extra-btn:hover,
+.rs-extra-btn.is-active {
+  border-color: rgba(226, 192, 106, 0.45);
+  background: rgba(226, 192, 106, 0.14);
+  color: var(--gold-hi);
+}
+
+/* توحيد خط الرسم العثماني (AmiriQuran المضمن محليًا) في كل مواضع الآيات القرآنية */
+.basmala-text,
+.quran-text,
+.study-verse-hero .arabic,
+.tajweed-verse,
+.ayah-study-head p,
+.ayah-tajweed-text,
+.connected-pronunciation-text,
+.quick-tafsir-ayah-box,
+#homeDailyAyah,
+.editorial-ayah,
+.rs-ayah-text,
+.mem-recite-text,
+.mem-recite-text p,
+#sharePreviewText {
+  font-family: var(--font-quran) !important;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+/* ==========================================================================
+   المرحلة 3: إصلاح مشاكل التخطيط
+   ========================================================================== */
+
+/* 3.6 إخفاء عناصر قارئ الشاشة بصريًا على مستوى التطبيق كله */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* 3.1 أزرار الأداء في الإعدادات: شبكة منظمة بدون تداخل أو قص أو blur إنجليزي */
+.access-control.performance-control {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: var(--sp-3) !important;
+}
+.performance-switch {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: var(--sp-3) !important;
+  width: 100% !important;
+}
+@media (max-width: 820px) {
+  .performance-switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 460px) {
+  .performance-switch {
+    grid-template-columns: 1fr !important;
+  }
+}
+:is(body, body[data-surface]) .perf-btn {
+  height: auto !important;
+  min-height: 82px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 12px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  overflow: visible !important;
+  text-align: center !important;
+}
+.perf-btn b {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+}
+.perf-desc {
+  display: block !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  color: #cfe2d8 !important;
+}
+:is(body, body[data-surface]) .perf-btn.active .perf-desc {
+  color: #fff6d6 !important;
+}
+
+/* 3.2 & 3.3 الشريط العلوي (عنوان الصفحة + قائمة النقط الثلاث الموسّعة + مؤشر الحالة) */
+.topbar {
+  padding: 8px 16px !important;
+  min-height: 54px !important;
+}
+.topbar-page-title {
+  font-family: var(--font-heading, 'Amiri', serif) !important;
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: var(--gold-hi) !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.topbar-quick-dropdown {
+  min-width: 220px !important;
+  width: max-content !important;
+  max-width: calc(100vw - 32px) !important;
+  z-index: 260 !important;
+  inset-inline-end: 0 !important;
+  left: auto !important;
+}
+.topbar-quick-dropdown #installAppBtn {
+  width: 100% !important;
+  white-space: nowrap !important;
+  justify-content: flex-start !important;
+}
+.net-status-indicator {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #cfe2d8 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  cursor: default !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+.net-status-indicator .net-dot {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 50% !important;
+  background: #f5a83a !important;
+  flex-shrink: 0 !important;
+}
+.net-status-indicator.online .net-dot {
+  background: #6fd0a0 !important;
+  box-shadow: 0 0 8px rgba(111, 208, 160, 0.55) !important;
+}
+
+/* 3.5 الكروت المطوية: تقريب السهم من العنوان وتقليل الارتفاع */
+.home-daily-details summary,
+.settings-collapse-head {
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: 12px 16px !important;
+  min-height: 52px !important;
+}
+.home-daily-details summary > span:first-child,
+.settings-collapse-head > div:first-child {
+  flex: 0 1 auto !important;
+}
+.settings-collapse-head h3 {
+  margin: 0 !important;
+}
+.settings-collapse-head p,
+.home-daily-details summary small {
+  margin: 2px 0 0 !important;
+}
+
+/* 3.6 فصل زر مسح البيانات المحلية وتلوينه بلون تحذيري + صندوق تأكيد */
+.backup-danger-zone {
+  margin-top: var(--sp-4) !important;
+  padding-top: var(--sp-3) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+:is(body, body[data-surface]) .danger-action {
+  background: rgba(185, 42, 36, 0.22) !important;
+  border: 1px solid rgba(244, 114, 102, 0.58) !important;
+  color: #ffb8b0 !important;
+}
+:is(body, body[data-surface]) .danger-action:hover {
+  background: rgba(205, 48, 42, 0.34) !important;
+  border-color: rgba(255, 130, 118, 0.85) !important;
+  color: #ffe2de !important;
+}
+.clear-data-confirm {
+  margin-top: var(--sp-3) !important;
+  padding: var(--sp-3) var(--sp-4) !important;
+  border-radius: var(--r-sm) !important;
+  background: rgba(120, 22, 20, 0.34) !important;
+  border: 1px solid rgba(244, 114, 102, 0.45) !important;
+}
+.clear-data-confirm[hidden] {
+  display: none !important;
+}
+.clear-data-confirm p {
+  margin: 0 0 var(--sp-3) !important;
+  color: #ffd9d4 !important;
+  font-size: 13.5px !important;
+}
+.clear-confirm-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: var(--sp-2) !important;
+}
+
+/* 3.7 منتقي الوقت العربي بصيغة 12 ساعة */
+.ar-time-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  direction: rtl !important;
+}
+.ar-time-clock {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  direction: ltr !important;
+}
+.ar-time-sel {
+  width: auto !important;
+  min-width: 64px !important;
+  height: 44px !important;
+  padding: 6px 10px !important;
+  background: rgba(5, 26, 20, 0.88) !important;
+  color: #eef5f0 !important;
+  border: 1px solid rgba(226, 192, 106, 0.24) !important;
+  border-radius: var(--r-sm) !important;
+}
+.ar-time-sel option {
+  background: #051c16 !important;
+  color: #eef5f0 !important;
+}
+
+/* ==========================================================================
+   المرحلة 6 و7: الحالات الفاضية وارتفاع البطاقات والتباين
+   ========================================================================== */
+
+/* 6.1 تقليص ارتفاع كارت "رفيقك اليوم" على المحتوى دون فراغ */
+.hero-grid {
+  min-height: 0 !important;
+}
+#view-home.is-zero-state .hero-grid {
+  grid-template-columns: 1fr !important;
+}
+
+/* 6.2 الحالات الفاضية في صفحة التقدم */
+#progressDashboard.is-empty {
+  padding: 16px 20px !important;
+}
+.progress-empty-state {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+}
+.progress-empty-state h3 {
+  margin: 0 0 4px !important;
+}
+.progress-empty-state p {
+  margin: 0 !important;
+  color: #cfe2d8 !important;
+  font-size: 14px !important;
+}
+.chart-card.is-empty {
+  min-height: 0 !important;
+}
+.empty-chart-state,
+.empty-heat-state {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 14px 16px !important;
+  margin-top: 8px !important;
+  border-radius: var(--r-sm) !important;
+  border: 1px dashed rgba(150, 226, 196, 0.24) !important;
+  background: rgba(5, 26, 20, 0.48) !important;
+}
+.empty-chart-state p,
+.empty-heat-state p {
+  margin: 0 !important;
+  color: #cfe2d8 !important;
+  font-size: 13.5px !important;
+  line-height: 1.65 !important;
+}
+.heat-legend[hidden],
+.empty-chart-state[hidden],
+.empty-heat-state[hidden],
+#activityChart[hidden],
+#activityHeatmap[hidden] {
+  display: none !important;
+}
+
+/* 7.1 رفع تباين النصوص الثانوية والتسميات في التقدم (>= 4.5:1) */
+.progress-kpi small,
+.progress-kpi span,
+.chart-head p,
+.heat-legend,
+.study-unavailable,
+.footnote {
+  color: #cfe2d8 !important;
 }

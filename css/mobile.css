@@ -172,27 +172,25 @@ button,input,select,textarea {
     line-height:1.8;
     margin-top:6px;
   }
-  .mem-core-actions,.mem-core-actions .btn {
+  .mem-core-head {
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .mem-core-actions {
     width:100%;
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px!important;
     min-width:0!important;
   }
   .mem-core-actions .btn {
+    width:100%;
+    min-width:0!important;
     min-height:46px;
-    font-size:13px;
-  }
-  .mem-today-grid {
-    grid-template-columns:1fr 1fr!important;
-    gap:8px;
-  }
-  .mem-today-card {
-    min-height:98px;
-    padding:12px;
-  }
-  .mem-today-card strong {
-    font-size:15px;
-  }
-  .mem-today-card span {
-    font-size:9px;
+    padding:8px 10px;
+    font-size:12.5px;
+    line-height:1.35;
+    white-space:normal;
   }
   .mem-panel {
     padding:13px;
@@ -401,9 +399,29 @@ button,input,select,textarea {
   .mushaf-current b {
     font-size:21px;
   }
+  .mushaf-verses {
+    padding: 12px 10px!important;
+  }
+  .mushaf-jump-bar {
+    gap: 8px;
+  }
+  .mushaf-jump-field {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .mushaf-jump-field > span {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .mushaf-jump-field select {
+    max-width: none;
+    flex: 1 1 auto;
+    min-width: 110px;
+    width: auto;
+  }
   .mushaf-ayah-text,.quran-text,.ayah-taj-verse {
-    font-size:24px!important;
-    line-height:2.15!important;
+    font-size: clamp(12px, 3.45vw, 18px)!important;
+    line-height: 2.1!important;
   }
   .quran-ayah {
     padding:20px 12px!important;
@@ -470,17 +488,6 @@ button,input,select,textarea {
   #audioGrid {
     grid-template-columns:1fr!important;
   }
-  /* Tables, schedules, settings */
-  .schedule-form-grid {
-    grid-template-columns:1fr!important;
-  }
-  .schedule-form-grid .btn {
-    width:100%;
-  }
-  .schedule-item {
-    grid-template-columns:1fr!important;
-    display:grid!important;
-  }
   .access-head {
     flex-direction:column;
   }
@@ -536,7 +543,7 @@ button,input,select,textarea {
   .hero {
     padding:17px 13px;
   }
-  .stats,.quick,.mem-today-grid,.daily-grid,.daily-cards,.activity-strip,.style-grid {
+  .stats,.quick,.daily-grid,.daily-cards,.activity-strip,.style-grid {
     grid-template-columns:1fr!important;
   }
   .hero-actions {
@@ -552,7 +559,7 @@ button,input,select,textarea {
     grid-template-columns:1fr!important;
   }
   .mushaf-ayah-text,.quran-text,.ayah-taj-verse {
-    font-size:21px!important;
+    font-size: clamp(11.5px, 3.3vw, 16px)!important;
   }
   .ayah-actions,.ayah-study-head-actions,.recitations-control-actions {
     grid-template-columns:1fr!important;
@@ -804,9 +811,6 @@ button,input,select,textarea {
   }
   /* Prevent large desktop cards from becoming tiny unusable tiles. */
   .grid-2,.grid-3,.stats,.quick,.progress-summary,.daily-grid,.daily-cards,.activity-strip,.style-grid,.surface-density {
-    grid-template-columns:1fr!important;
-  }
-  .mem-today-grid {
     grid-template-columns:1fr!important;
   }
   .mem-stat-row {

@@ -52,14 +52,17 @@
   function apply(force) {
     const cur = currentAyah();
     if (!cur) { clear(); return; }
-    const el = document.getElementById('mushaf-ayah-' + cur.ayah);
-    // المصحف المعروض الآن قد يكون سورة أخرى
-    const shownSurah = Number(document.querySelector('#mushafSurahMeta')?.textContent?.split('·')[0]);
-    if (!el || (shownSurah && shownSurah !== cur.surah)) { document.querySelectorAll('.mushaf-ayah.reciting').forEach(x => x.classList.remove('reciting')); return; }
+    window.RAFIQ_MUSHAF?.followRecitation?.(cur.surah, cur.ayah);
+    const els = document.querySelectorAll(`.mushaf-ayah[data-surah="${cur.surah}"][data-ayah="${cur.ayah}"]`);
+    if (!els.length) {
+      document.querySelectorAll('.mushaf-ayah.reciting').forEach(x => x.classList.remove('reciting'));
+      return;
+    }
+    const el = els[0];
     const changed = force || cur.surah !== last.surah || cur.ayah !== last.ayah;
     if (!changed && el.classList.contains('reciting')) return;
     document.querySelectorAll('.mushaf-ayah.reciting').forEach(x => x.classList.remove('reciting'));
-    el.classList.add('reciting');
+    els.forEach(x => x.classList.add('reciting'));
     if (changed && !audio.paused && document.body.dataset.view === 'quran') {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
@@ -68,6 +71,7 @@
 
   ['timeupdate', 'play', 'loadedmetadata', 'seeked'].forEach(ev => audio.addEventListener(ev, () => apply(false)));
   audio.addEventListener('emptied', clear);
+  window.addEventListener('rafiq-mushaf-page-rendered', () => apply(true));
 
   // إعادة التطبيق عند إعادة رسم المصحف (تغيير السورة)
   const watch = () => {

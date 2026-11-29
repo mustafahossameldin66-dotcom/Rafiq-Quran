@@ -3,7 +3,7 @@
 - One user-facing plan only.
 - Daily amount supports ayahs, surahs, pages, and juz. (Hizb quarters are not implemented.)
 - The user does not calculate ayah counts for pages/juz; the app resolves the exact range.
-- Juz boundaries are built into `js/quran-index.js` (works offline, verified by `tools/preflight.mjs`). Page boundaries still come from the network on first use and are then cached locally; offline with no cache, the page unit reports "unavailable".
+- Both juz boundaries (30 juz) and Medina Mushaf page boundaries (604 pages) are built into `js/quran-index.js` (work offline from first launch, verified by `tools/preflight.mjs`). If index data is ever unavailable or overridden, the engine safely falls back cleanly.
 - No session timer and no required session duration.
 - Start Session always includes the planned new-memory range when a plan exists, even before it is recorded as memorized.
 - New memorization becomes active only when the user explicitly records that they memorized the range.

@@ -95,9 +95,9 @@
             <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#f7edcf">
               <span>${icon}</span> ${label}
             </span>
-            <small style="color:#8aaa98;font-size:0.75rem">${new Date(data.date).toLocaleDateString('ar-EG', {day:'numeric',month:'short'})}</small>
+            <small style="color:#8aaa98;font-size:0.75rem">${new Date(data.date).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric',month:'short'})}</small>
           </div>
-          <div style="font-family:'Amiri',serif;font-size:1.15rem;color:#e5c977;margin:6px 0">
+          <div style="font-family:var(--font-quran);font-size:1.15rem;color:#e5c977;margin:6px 0">
             ${esc(data.surahName)} · الآية ${data.ayah}
           </div>
           <div style="display:flex;gap:8px;margin-top:10px">
@@ -138,49 +138,44 @@
       document.getElementById('view-quran')?.classList.add('active');
     }
 
-    // Tell Mushaf to jump to this Surah & Ayah
+    // Tell Mushaf to jump to this Surah & Ayah page
     setTimeout(() => {
-      const surahBtn = document.querySelector(`.mushaf-surah-btn[data-sura="${target.surah}"]`);
-      if (surahBtn) surahBtn.click();
+      if (window.RAFIQ_MUSHAF?.goToAyah) {
+        window.RAFIQ_MUSHAF.goToAyah(target.surah, target.ayah, { scroll: true, select: true });
+      } else {
+        const surahBtn = document.querySelector(`.mushaf-surah-btn[data-sura="${target.surah}"]`);
+        if (surahBtn) surahBtn.click();
+      }
       setTimeout(() => {
-        const ayahEl = document.querySelector(`.mushaf-ayah[data-ayah="${target.ayah}"]`);
+        const ayahEl = document.querySelector(`.mushaf-ayah[data-surah="${target.surah}"][data-ayah="${target.ayah}"]`) || document.querySelector(`.mushaf-ayah[data-ayah="${target.ayah}"]`);
         if (ayahEl) {
           ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
           ayahEl.style.outline = '2px solid #d4af37';
           ayahEl.style.boxShadow = '0 0 20px rgba(212,175,55,0.4)';
           setTimeout(() => { ayahEl.style.outline = ''; ayahEl.style.boxShadow = ''; }, 3000);
         }
-      }, 350);
+      }, 300);
     }, 150);
   }
 
   // Hook into Mushaf rendering to display active bookmarks on Ayahs
   function updateMushafIndicators(){
     const bms = getBookmarks();
-    // Remove existing indicators
     document.querySelectorAll('.ayah-bookmark-indicator').forEach(el => el.remove());
-    
-    // Get current surah in mushaf
-    const titleEl = document.getElementById('mushafSurahTitle');
-    if (!titleEl) return;
 
     ['tilawa', 'hifz', 'tadabbur'].forEach(type => {
       const bm = bms[type];
       if (!bm) return;
-      const ayahCard = document.querySelector(`.mushaf-ayah[data-ayah="${bm.ayah}"]`);
+      const ayahCard = document.querySelector(`.mushaf-ayah[data-surah="${bm.surah}"][data-ayah="${bm.ayah}"]`);
       if (ayahCard) {
-        // verify surah number
-        const currentSurahBtn = document.querySelector('.mushaf-surah-btn.active');
-        const sNo = Number(currentSurahBtn?.dataset?.sura || 1);
-        if (sNo === bm.surah) {
-          const indicator = document.createElement('div');
-          indicator.className = `ayah-bookmark-indicator ${type}`;
-          indicator.title = `فاصلة ${type === 'hifz' ? 'الحفظ' : type === 'tilawa' ? 'التلاوة' : 'التدبر'}`;
-          ayahCard.appendChild(indicator);
-        }
+        const indicator = document.createElement('div');
+        indicator.className = `ayah-bookmark-indicator ${type}`;
+        indicator.title = `فاصلة ${type === 'hifz' ? 'الحفظ' : type === 'tilawa' ? 'التلاوة' : 'التدبر'}`;
+        ayahCard.appendChild(indicator);
       }
     });
   }
+  window.addEventListener('rafiq-mushaf-page-rendered', updateMushafIndicators);
 
   // Inject bookmark buttons into Ayah action bars
   function patchAyahActionBars(){
@@ -226,7 +221,7 @@
           <button class="quick-tafsir-close" type="button">✕</button>
         </div>
         <div style="padding:20px;text-align:center">
-          <div style="font-family:'Amiri',serif;font-size:1.2rem;color:#e5c977;margin-bottom:16px">
+          <div style="font-family:var(--font-quran);font-size:1.2rem;color:#e5c977;margin-bottom:16px">
             ${esc(surahName)} · الآية ${ayah}
           </div>
           <div style="display:flex;flex-direction:column;gap:10px">

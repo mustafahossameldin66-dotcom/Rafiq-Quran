@@ -16,7 +16,9 @@ const MIMES = {
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
-  '.mp3': 'audio/mpeg'
+  '.mp3': 'audio/mpeg',
+  '.wasm': 'application/wasm',
+  '.onnx': 'application/octet-stream'
 };
 
 const server = http.createServer((req, res) => {

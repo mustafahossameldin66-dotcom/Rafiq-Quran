@@ -8,19 +8,19 @@
   const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarse = matchMedia('(pointer: coarse)').matches || matchMedia('(max-width:760px)').matches;
   const perf = root.dataset.perfTier || 'balanced';
-  const quality = perf === 'high' ? 1 : perf === 'balanced' ? .78 : .55;
+  const quality = perf === 'high' ? 1 : perf === 'balanced' ? .75 : 0;
 
   const config = {
-    'combined':        {comets:5,dust:0,waves:0,lanterns:0,travel:24},
-    'shooting-stars':  {comets:5,dust:0,waves:0,lanterns:0,travel:0},
-    'cosmic-dust':     {comets:0,dust:42,waves:0,lanterns:0,travel:0},
+    'combined':        {comets:2,dust:0,waves:0,lanterns:0,travel:8},
+    'shooting-stars':  {comets:3,dust:0,waves:0,lanterns:0,travel:0},
+    'cosmic-dust':     {comets:0,dust:18,waves:0,lanterns:0,travel:0},
     'light-waves':     {comets:0,dust:0,waves:0,lanterns:0,travel:0},
-    'distant-lanterns':{comets:0,dust:0,waves:0,lanterns:4,travel:0},
-    'traveling-stars': {comets:0,dust:0,waves:0,lanterns:0,travel:26},
-    'stars-comets-dust':{comets:2,dust:22,waves:0,lanterns:0,travel:14}
-  }[mode] || {comets:5,dust:0,waves:3,lanterns:0,travel:24};
+    'distant-lanterns':{comets:0,dust:0,waves:0,lanterns:2,travel:0},
+    'traveling-stars': {comets:0,dust:0,waves:0,lanterns:0,travel:10},
+    'stars-comets-dust':{comets:2,dust:10,waves:0,lanterns:0,travel:6}
+  }[mode] || {comets:2,dust:0,waves:0,lanterns:0,travel:8};
 
-  const scale = (n)=>Math.max(1, Math.round(n * quality * (coarse ? .72 : 1)));
+  const scale = (n)=>quality <= 0 ? 0 : Math.max(0, Math.round(n * quality * (coarse ? .5 : 1)));
   const host = document.createElement('div');
   host.id='rafiqAmbientFx';
   host.className='rafiq-ambient-fx';
@@ -82,11 +82,15 @@
     });
   }
 
-  // Performance rules: hidden tab / reduced motion = pause the effect layer entirely.
-  const pause = (on)=>host.classList.toggle('is-paused',on);
-  document.addEventListener('visibilitychange',()=>pause(document.hidden));
-  document.addEventListener('rafiq-motion',e=>pause(!e.detail));
-  if(!motionOK) pause(true);
+  // Performance rules: hidden tab / reduced motion / lite tier / fx level 3 = pause the effect layer entirely.
+  const syncPaused = ()=>{
+    const paused = document.hidden || !motionOK || root.classList.contains('is-bg-paused') || root.classList.contains('performance-lite') || root.dataset.fx === '3' || root.dataset.motion === 'off';
+    host.classList.toggle('is-paused', paused);
+  };
+  document.addEventListener('visibilitychange', syncPaused);
+  document.addEventListener('rafiq-motion', syncPaused);
+  new MutationObserver(syncPaused).observe(root, { attributes: true, attributeFilter: ['class', 'data-fx', 'data-motion', 'data-perf-tier'] });
+  syncPaused();
 
   // When the app already exposes a performance-tier change event, trim expensive layers without a reload.
   document.addEventListener('rafiq-performance-change',()=>{
