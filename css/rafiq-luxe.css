@@ -2970,8 +2970,9 @@ body:not([data-view="quran"]) #mushafAyahBar,
   width: max-content !important;
   max-width: calc(100vw - 32px) !important;
   z-index: 260 !important;
-  inset-inline-end: 0 !important;
-  left: auto !important;
+  /* RTL: الزرار على الشمال، فالقايمة تبدأ من الشمال وتفرش يمين جوه الشاشة */
+  left: 0 !important;
+  right: auto !important;
 }
 .topbar-quick-dropdown #installAppBtn {
   width: 100% !important;
