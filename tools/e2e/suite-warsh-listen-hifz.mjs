@@ -71,6 +71,31 @@ export async function run({ browser, url, check }) {
   const map = await page.evaluate(() => [window.RAFIQ_WARSH.wordData('2:2:1')?.wa, window.RAFIQ_WARSH.wordData('2:1:1')?.wa, window.RAFIQ_WARSH.wordData('1:7:1')?.wa, window.RAFIQ_WARSH.wordData('1:7:5')?.wa]);
   check('Ayah mapping Hafs→Warsh: 2:1+2:2 → Warsh 2:1; Hafs 1:7 split → Warsh 1:6 / 1:7 (so ▶ ورش plays the right file)', JSON.stringify(map) === '[1,1,6,7]', JSON.stringify(map));
 
+  // «الكلمة بس / الآية كلها»: tapping a mode selects it AND plays Hafs right away; selected looks clearly different
+  // find a coloured word on this page whose Hafs word has timing (the toggle only shows then)
+  let timed = !!pop.th;
+  if (!timed) {
+    const cands = await page.evaluate(() => [...document.querySelectorAll('#mushafVerses .mushaf-word.warsh-farsh, #mushafVerses .mushaf-word.warsh-usul-word')].map(e => e.dataset.loc).slice(0, 40));
+    for (const l of cands) {
+      await page.evaluate(l => document.querySelector(`#mushafVerses .mushaf-word[data-loc="${l}"]`).click(), l);
+      await page.waitForTimeout(600);
+      if (await page.evaluate(() => !!document.querySelector('#warshPopover .warsh-listen')?.dataset.th)) { timed = true; break; }
+    }
+  }
+  check('Found a word with Hafs word timing to test the «الكلمة بس / الآية كلها» control', timed);
+  if (timed) {
+    const n1 = await page.evaluate(() => window.__aud.reduce((x, a) => x + a.plays, 0));
+    await page.evaluate(() => document.querySelector('#warshPopover [data-wl-scope="hafs"] [data-wl-mode="ayah"]').click());
+    await page.waitForTimeout(200);
+    const m1 = await page.evaluate(() => { const a = window.__aud.at(-1); return { n: window.__aud.reduce((x, a) => x + a.plays, 0), t: a?.playedAt, src: a?.src, pressed: document.querySelector('#warshPopover [data-wl-mode="ayah"]').getAttribute('aria-pressed') }; });
+    check('Tapping «الآية كلها» selects it and immediately plays the whole Hafs ayah from 0', m1.n === n1 + 1 && m1.t === 0 && m1.pressed === 'true' && /Abdul_Basit_Murattal/.test(m1.src || ''), JSON.stringify(m1));
+    await page.evaluate(() => document.querySelector('#warshPopover [data-wl-scope="hafs"] [data-wl-mode="word"]').click());
+    await page.waitForTimeout(200);
+    const m2 = await page.evaluate(() => { const a = window.__aud.at(-1); const th = document.querySelector('#warshPopover .warsh-listen').dataset.th; const on = document.querySelector('#warshPopover [data-wl-mode="word"]'), off = document.querySelector('#warshPopover [data-wl-mode="ayah"]'); const cs = e => getComputedStyle(e); return { n: window.__aud.reduce((x, a) => x + a.plays, 0), t: a?.playedAt, th, onBg: cs(on).backgroundColor, offBg: cs(off).backgroundColor, onOp: cs(on).opacity, offOp: cs(off).opacity }; });
+    check('Tapping «الكلمة بس» plays Hafs again starting at the word (not a silent toggle)', m2.n === m1.n + 1 && Math.abs(m2.t - Math.max(0, (Number(m2.th.split(',')[0]) - 150) / 1000)) < 0.001, JSON.stringify(m2));
+    check('Selected mode is visibly different (filled background + full opacity vs muted)', m2.onBg !== m2.offBg && Number(m2.onOp) > Number(m2.offOp), JSON.stringify(m2));
+  }
+
   // offline → calm message, no audio
   await page.evaluate(() => { Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }); });
   const n0 = await page.evaluate(() => window.__aud.length && window.__aud.at(-1).plays);

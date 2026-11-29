@@ -392,7 +392,7 @@
         listenAudio.currentTime = Math.max(0, (range[0] - LISTEN.pad) / 1000);
         const end = (range[1] + LISTEN.pad) / 1000;
         listenAudio.ontimeupdate = () => { if (listenAudio.currentTime >= end) stopListen(); };
-      }
+      } else { try { listenAudio.currentTime = 0; } catch {} }
       listenAudio.play().catch(() => { stopListen(); msg.textContent = 'مقدرتش أشغّل الصوت — جرّب تاني.'; });
     };
     if (range && listenAudio.readyState < 1) listenAudio.addEventListener('loadedmetadata', start, { once: true }); else start();
@@ -400,7 +400,8 @@
   function wireListen(root) {
     root.querySelectorAll('.warsh-listen').forEach(blk => {
       blk.querySelectorAll('[data-wl]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); playListen(blk, b.dataset.wl); }));
-      blk.querySelectorAll('[data-wl-mode]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const sc = b.closest('[data-wl-scope]'); sc.querySelectorAll('[data-wl-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+      // اختيار «الكلمة بس / الآية كلها» = يختار ويشغّل على طول (عشان الدوسة متبانش إنها مبتعملش حاجة)
+      blk.querySelectorAll('[data-wl-mode]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const sc = b.closest('[data-wl-scope]'); sc.querySelectorAll('[data-wl-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); playListen(blk, sc.dataset.wlScope); }));
     });
     prepListen(root);
   }
