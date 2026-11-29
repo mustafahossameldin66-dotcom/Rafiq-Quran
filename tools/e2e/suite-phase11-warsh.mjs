@@ -58,11 +58,11 @@ export async function run({ browser, url, check }) {
     const r = await page.evaluate(() => ({
       coloured: [...document.querySelectorAll('#mushafVerses .mushaf-word.warsh-farsh')].map(e => e.dataset.loc).sort(),
       locs: [...document.querySelectorAll('#mushafVerses .mushaf-word[data-loc]')].map(e => e.dataset.loc),
-      marks: [...document.querySelectorAll('#mushafVerses .warsh-usul-mark')].flatMap(m => m.dataset.locs.split(',')).sort(),
+      marks: [...document.querySelectorAll('#mushafVerses .mushaf-word.warsh-usul-word')].map(e => e.dataset.loc).sort(),
     }));
     const expF = r.locs.filter(l => data.words[l]?.f).sort();
-    const expU = r.locs.filter(l => data.words[l]?.u?.length).sort();
-    check(`Page ${pg}: coloured farsh words = data (${expF.length}) and usul margin markers cover exactly the data's usul words (${expU.length})`, JSON.stringify(r.coloured) === JSON.stringify(expF) && JSON.stringify(r.marks) === JSON.stringify(expU), `got ${r.coloured.join(' ')} exp ${expF.join(' ')} | marks ${r.marks.length}/${expU.length}`);
+    const expU = r.locs.filter(l => data.words[l]?.u?.length && !data.words[l]?.f).sort();
+    check(`Page ${pg}: coloured farsh words = data (${expF.length}) and green usul words = exactly the data's usul words (${expU.length})`, JSON.stringify(r.coloured) === JSON.stringify(expF) && JSON.stringify(r.marks) === JSON.stringify(expU), `got ${r.coloured.join(' ')} exp ${expF.join(' ')} | marks ${r.marks.length}/${expU.length}`);
     const full = await page.evaluate(() => ({ st: window.RAFIQ_WARSH.pageStats(), dis: document.getElementById('warshFlipBtn').disabled, txt: document.getElementById('warshStatus').textContent }));
     check(`Page ${pg}: Warsh data covers every word of the page, flip enabled, no «مش متاحة»`, full.st && full.st.covered === full.st.total && full.st.total > 0 && !full.dis && !/مش متاحة/.test(full.txt), JSON.stringify(full));
   }
@@ -79,20 +79,36 @@ export async function run({ browser, url, check }) {
   await page.keyboard.press('Escape');
 
   // ── usul marker → rule name + reference + «الشرح مش متاح لسه» (never an invented explanation) ──
-  await page.click('#mushafVerses .warsh-usul-mark');
+  const uloc = await page.evaluate(() => document.querySelector('#mushafVerses .mushaf-word.warsh-usul-word')?.dataset.loc);
+  await page.click(`#mushafVerses .mushaf-word[data-loc="${uloc}"]`);
   await page.waitForTimeout(250);
-  const up = await page.evaluate(() => { const p = document.getElementById('warshPopover'); return p && { t: p.textContent, rules: [...p.querySelectorAll('.warsh-pop-explain b')].map(b => b.textContent) }; });
+  const up = await page.evaluate(() => { const p = document.getElementById('warshPopover'); return p && { t: p.textContent, rules: [...p.querySelectorAll('.warsh-pop-explain b')].map(b => b.textContent), w: p.querySelector('.warsh-warsh-text')?.textContent, h: p.querySelector('.warsh-hafs-text')?.textContent, listen: !!p.querySelector('.warsh-listen [data-wl="hafs"]') && !!p.querySelector('.warsh-listen [data-wl="warsh"]') }; });
+  const ucol = await page.evaluate(l => { const e = document.querySelector(`#mushafVerses .mushaf-word[data-loc="${l}"]`); const f = document.querySelector('#mushafVerses .mushaf-word.warsh-farsh'); return { u: getComputedStyle(e).color, f: f ? getComputedStyle(f).color : null }; }, uloc);
+  check('Usul (قاعدة عامة) words are coloured on the page in their own colour (green, not the farsh blue)', !!uloc && ucol.u === 'rgb(166, 232, 184)' && ucol.u !== ucol.f, JSON.stringify(ucol));
+  check('Tapping a usul word opens its popover: Hafs vs Warsh word from the data + «اسمع الفرق» (▶ حفص / ▶ ورش)', up && up.w === data.words[uloc].w && up.h === data.words[uloc].h && up.listen, JSON.stringify({ uloc, w: up?.w, listen: up?.listen }));
+  const usulSheet = await page.evaluate(() => !!document.querySelector('.ayah-actions-sheet.open, #ayahActionSheet.open, .ayah-sheet.open'));
+  check('…and the usul tap does not also open the normal ayah actions', !usulSheet);
+  check('No leftover line-edge usul markers', await page.evaluate(() => document.querySelectorAll('.warsh-usul-mark').length === 0));
+  await page.keyboard.press('Escape');
+  await go(3);
+  await page.waitForFunction(() => document.querySelector('#mushafVerses .mushaf-word.warsh-usul-word.rk-mut'), null, { timeout: 8000 }).catch(() => {});
+  const dual = await page.evaluate(() => document.querySelector('#mushafVerses .mushaf-word.warsh-usul-word.rk-mut')?.dataset.loc || null);
+  if (dual) { await page.click(`#mushafVerses .mushaf-word[data-loc="${dual}"]`); await page.waitForTimeout(300); }
+  const bothR = await page.evaluate(() => ({ warsh: !!document.querySelector('#warshPopover .warsh-listen'), rk: !!document.getElementById('rkSheet') }));
+  check('A green usul word that also has a ضابط: the tap opens only the Warsh popover (no ضابط sheet behind it)', !!dual && bothR.warsh && !bothR.rk, JSON.stringify({ dual, ...bothR }));
+  await page.keyboard.press('Escape'); await page.evaluate(() => document.getElementById('rkSheet')?.remove());
+  await go(585);
   const ruleNames = Object.values(data.meta.rules);
-  check('Usul marker shows rule names from the data + «الشرح مش متاح لسه» + the named reference (البدور الزاهرة)', up && up.rules.length > 0 && up.rules.every(r => ruleNames.includes(r.replace(/:$/, ''))) && (up.t.match(/الشرح مش متاح لسه/g) || []).length === up.rules.length && /البدور الزاهرة/.test(up.t) && /غيث النفع/.test(up.t), up && up.t.slice(0, 200));
+  check('Usul word popover shows rule names from the data + «الشرح مش متاح لسه» + the named reference (البدور الزاهرة)', up && up.rules.length > 0 && up.rules.every(r => ruleNames.includes(r.replace(/:$/, ''))) && (up.t.match(/الشرح مش متاح لسه/g) || []).length === up.rules.length && /البدور الزاهرة/.test(up.t) && /غيث النفع/.test(up.t), up && up.t.slice(0, 200));
   await page.keyboard.press('Escape');
 
   // ── filter farsh / usul / both ──
-  const cnt = () => page.evaluate(() => ({ f: document.querySelectorAll('#mushafVerses .warsh-farsh').length, u: document.querySelectorAll('#mushafVerses .warsh-usul-mark').length }));
+  const cnt = () => page.evaluate(() => ({ f: document.querySelectorAll('#mushafVerses .warsh-farsh').length, u: document.querySelectorAll('#mushafVerses .warsh-usul-word').length }));
   const both = await cnt();
   await page.click('[data-warsh-filter="farsh"]'); await page.waitForTimeout(150); const fo = await cnt();
   await page.click('[data-warsh-filter="usul"]'); await page.waitForTimeout(150); const uo = await cnt();
   await page.click('[data-warsh-filter="both"]'); await page.waitForTimeout(150); const bo = await cnt();
-  check('Filter: فرش بس hides usul markers, أصول بس hides farsh colouring, الاتنين shows both', both.f > 0 && both.u > 0 && fo.f === both.f && fo.u === 0 && uo.f === 0 && uo.u === both.u && bo.f === both.f && bo.u === both.u, JSON.stringify({ both, fo, uo, bo }));
+  check('Filter: كلمات معيّنة hides usul colouring, قواعد عامة hides farsh colouring, الكل shows both', both.f > 0 && both.u > 0 && fo.f === both.f && fo.u === 0 && uo.f === 0 && uo.u >= both.u && bo.f === both.f && bo.u === both.u, JSON.stringify({ both, fo, uo, bo }));
 
   // ── flip Hafs → Warsh shows the source text exactly, and back restores identical Hafs ──
   for (const pg of [585, 604, 2]) {
@@ -215,7 +231,7 @@ export async function run({ browser, url, check }) {
     await p4.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn'); await p4.waitForTimeout(300);
     if (!(await p4.evaluate(() => window.RAFIQ_WARSH.isOn()))) { await p4.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn'); }
     await p4.waitForTimeout(1500);
-    const m4 = await p4.evaluate(() => ({ txt: document.getElementById('warshStatus')?.textContent, dis: document.getElementById('warshFlipBtn')?.disabled, n: document.querySelectorAll('.warsh-farsh,.warsh-usul-mark').length }));
+    const m4 = await p4.evaluate(() => ({ txt: document.getElementById('warshStatus')?.textContent, dis: document.getElementById('warshFlipBtn')?.disabled, n: document.querySelectorAll('.warsh-farsh,.warsh-usul-word').length }));
     check('Juz file not available (offline, never cached): calm «لسه ماتحمّلتش… افتح الميزة مرة وإنت متصل بالنت» message, flip disabled, nothing coloured', /ماتحمّلتش/.test(m4.txt || '') && m4.dis && m4.n === 0, JSON.stringify(m4));
     check('…and no JS errors', p4.jsErrors.length === 0, p4.jsErrors.join(' | '));
     await ctx4.close();

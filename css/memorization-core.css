@@ -3105,22 +3105,18 @@ body.comfort-reader-open { overflow:hidden; }
 #warshFlipBtn:disabled { opacity: .45; cursor: not-allowed; }
 .warsh-status, .warsh-legend { margin: 0; opacity: .85; font-size: 12.5px; }
 .warsh-legend-farsh { color: #8fd8ff; border-bottom: 2px solid rgba(143,216,255,.7); }
-.warsh-legend-usul { color: #e8c46e; }
+.warsh-legend-usul { color: #a6e8b8; border-bottom: 2px solid rgba(166,232,184,.6); }
 .warsh-about summary { cursor: pointer; font-size: 12.5px; opacity: .85; }
 .warsh-about p { margin: 6px 0 0; font-size: 12.5px; opacity: .9; }
 #mushafWarshBtn[aria-pressed="true"] { border-color: #e8c46e; }
 #mushafVerses.warsh-on .mushaf-word.warsh-farsh {
   color: #8fd8ff; border-bottom: 2px solid rgba(143,216,255,.65); cursor: pointer; border-radius: 3px;
 }
-#mushafVerses.warsh-on .mushaf-word.warsh-usul-focus { background: rgba(232,196,110,.22); border-radius: 4px; }
-#mushafVerses.warsh-on .mushaf-line.has-warsh-usul { position: relative; }
-.warsh-usul-mark {
-  position: absolute; inset-inline-end: -4px; top: 50%; transform: translateY(-50%);
-  min-width: 16px; height: 16px; padding: 0 3px; border-radius: 999px; border: 1px solid rgba(232,196,110,.8);
-  background: rgba(30,26,18,.85); color: #e8c46e; font: 700 9.5px/14px system-ui, sans-serif; cursor: pointer; z-index: 2;
+/* قواعد ورش العامة (أصول): الكلمة نفسها بلون أخضر هادي مختلف عن الفرش، وبتتداس على طول */
+#mushafVerses.warsh-on .mushaf-word.warsh-usul-word {
+  color: #a6e8b8; border-bottom: 2px solid rgba(166,232,184,.55); cursor: pointer; border-radius: 3px;
 }
-#mushafVerses .warsh-usul-mark { min-height: 0 !important; height: 16px !important; } /* fitted (smaller) lines: never cover the next line */
-.warsh-usul-mark::before { content: ''; position: absolute; inset: -6px -12px; } /* bigger tap target (kept inside its line) */
+#mushafVerses.warsh-on .mushaf-word.warsh-usul-focus { background: rgba(166,232,184,.18); border-radius: 4px; }
 .mushaf-page-lines .mushaf-ayah-text .mushaf-word.warsh-word,
 .warsh-warsh-text, .warsh-ayah-end { font-family: 'RafiqWarsh', 'UthmanicHafs', serif !important; }
 .mushaf-page-lines.is-warsh-view .ayah-number-badge,
@@ -3328,7 +3324,10 @@ html.no-motion .isnad-svg .isnad-glow { animation: none !important; stroke: none
 .warsh-listen-title { font-weight: 700; font-size: 13px; color: #e8c46e; margin-inline-end: 4px; }
 .warsh-listen .action { min-height: 36px; padding: 4px 12px; font-size: 13px; }
 .warsh-listen .action.is-playing { border-color: #8fd8ff; box-shadow: 0 0 0 2px rgba(143,216,255,.25); }
-.warsh-listen-scope { display: inline-flex; gap: 4px; margin-inline-start: auto; }
+.warsh-listen-scope { display: inline-flex; gap: 4px; }
+.warsh-listen-scope[hidden], .warsh-listen-hint[hidden] { display: none; }
+.warsh-listen-row + .warsh-listen-row { margin-top: 6px; }
+.warsh-listen-hint { font-size: 12px; opacity: .75; }
 .warsh-listen-scope [aria-pressed="true"] { border-color: #e8c46e; color: #e8c46e; }
 .warsh-listen-note { margin: 6px 0 0; font-size: 13px; line-height: 1.9; }
 .warsh-listen-note .warsh-hafs-text, .warsh-listen-note .warsh-warsh-text { font-size: 18px; }

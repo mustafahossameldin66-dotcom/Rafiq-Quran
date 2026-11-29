@@ -121,7 +121,7 @@
         <button type="button" class="action primary" id="warshFlipBtn">اقلب الصفحة لورش</button>
       </div>
       <p class="warsh-status" id="warshStatus" role="status" aria-live="polite"></p>
-      <p class="warsh-legend"><span class="warsh-legend-farsh">كلمة ملوّنة</span> = كلمة معيّنة ورش بيقرأها مختلف (دوس عليها تشوف قراءة ورش) · <span class="warsh-legend-usul">●</span> في الهامش = قاعدة عامة في السطر ده (زي المد أو الإمالة)</p>
+      <p class="warsh-legend"><span class="warsh-legend-farsh">أزرق</span> = كلمة معيّنة ورش بيقرأها مختلف · <span class="warsh-legend-usul">أخضر</span> = كلمة نطقها بيختلف بسبب قاعدة عامة في ورش (زي النقل، صلة ميم الجمع، الإبدال، التقليل) · دوس على أي كلمة ملوّنة تشوفها بورش وتسمع الفرق</p>
       <details class="warsh-about"><summary>المصدر وإزاي اتعملت الفروق</summary><div id="warshAbout"></div></details>`;
     anchor.after(p);
     p.querySelectorAll('[data-warsh-filter]').forEach(b => b.addEventListener('click', () => { prefs.filter = b.dataset.warshFilter; savePrefs(); apply(); }));
@@ -177,7 +177,7 @@
     if (!b) return;
     b.querySelectorAll('.warsh-farsh').forEach(el => el.classList.remove('warsh-farsh'));
     b.querySelectorAll('.warsh-usul-word').forEach(el => el.classList.remove('warsh-usul-word', 'warsh-usul-focus'));
-    b.querySelectorAll('.warsh-usul-mark').forEach(el => el.remove());
+    b.querySelectorAll('.warsh-usul-mark').forEach(el => el.remove()); // (علامة الهامش القديمة — اتشالت، الكلمة نفسها بقت ملوّنة)
     b.querySelectorAll('.has-warsh-usul').forEach(el => el.classList.remove('has-warsh-usul'));
     b.classList.remove('warsh-on');
     closePopover();
@@ -188,27 +188,11 @@
     if (!b || !data) return;
     b.classList.add('warsh-on');
     const showFarsh = prefs.filter !== 'usul', showUsul = prefs.filter !== 'farsh';
-    const lines = new Map();
     for (const el of pageWords()) {
       const r = recFor(el);
       if (!r) continue;
-      if (showFarsh && r.f) el.classList.add('warsh-farsh');
-      if (showUsul && r.u?.length) {
-        el.classList.add('warsh-usul-word');
-        const line = el.closest('.mushaf-line');
-        if (line) { if (!lines.has(line)) lines.set(line, []); lines.get(line).push(el.dataset.loc); }
-      }
-    }
-    for (const [line, locs] of lines) {
-      line.classList.add('has-warsh-usul');
-      const mk = document.createElement('button');
-      mk.type = 'button';
-      mk.className = 'warsh-usul-mark';
-      mk.dataset.locs = locs.join(',');
-      const names = [...new Set(locs.flatMap(l => data.words[l].u))].map(ruleName);
-      mk.setAttribute('aria-label', `قواعد ورش العامة في السطر ده: ${names.join('، ')}`);
-      mk.textContent = String(locs.length);
-      line.appendChild(mk);
+      if (showFarsh && r.f) { el.classList.add('warsh-farsh'); continue; } // الكلمة اللي فيها فرش + قاعدة: لون الفرش، والقاعدة بتظهر في نفس النافذة
+      if (showUsul && r.u?.length) el.classList.add('warsh-usul-word'); // أخضر + بتتداس على طول
     }
   }
 
@@ -353,9 +337,16 @@
     return `<div class="warsh-listen" data-wl-loc="${esc(loc)}">
       <div class="warsh-listen-row">
         <span class="warsh-listen-title">اسمع الفرق</span>
+      </div>
+      <div class="warsh-listen-row" data-wl-side="hafs">
         <button type="button" class="action" data-wl="hafs" aria-label="اسمع حفص">▶ حفص</button>
+        <span class="warsh-listen-scope" data-wl-scope="hafs" role="group" aria-label="حفص: الكلمة ولا الآية" hidden><button type="button" class="action" data-wl-mode="word" aria-pressed="true">الكلمة بس</button><button type="button" class="action" data-wl-mode="ayah" aria-pressed="false">الآية كلها</button></span>
+        <span class="warsh-listen-hint" data-wl-hint="hafs">الآية كاملة</span>
+      </div>
+      <div class="warsh-listen-row" data-wl-side="warsh">
         <button type="button" class="action" data-wl="warsh" aria-label="اسمع ورش">▶ ورش</button>
-        <span class="warsh-listen-scope" data-wl-scope hidden><button type="button" class="action" data-wl-mode="word" aria-pressed="true">كلمة</button><button type="button" class="action" data-wl-mode="ayah" aria-pressed="false">الآية كلها</button></span>
+        <span class="warsh-listen-scope" data-wl-scope="warsh" role="group" aria-label="ورش: الكلمة ولا الآية" hidden><button type="button" class="action" data-wl-mode="word" aria-pressed="true">الكلمة بس</button><button type="button" class="action" data-wl-mode="ayah" aria-pressed="false">الآية كلها</button></span>
+        <span class="warsh-listen-hint" data-wl-hint="warsh">الآية كاملة بس (مفيش توقيت للكلمات في تسجيل ورش)</span>
       </div>
       <p class="warsh-listen-note">في حفص: «<span class="warsh-hafs-text">${esc(r.h || '')}</span>» / في ورش: «${r.w ? `<span class="warsh-warsh-text">${esc(r.w)}</span>` : 'مش موجودة'}»${rule.length ? ` · ${esc(rule.join('، '))}` : ''}</p>
       <p class="warsh-listen-src" data-wl-src>الصوت: عبد الباسط عبد الصمد (حفص مرتّل / ورش) · أونلاين</p>
@@ -367,8 +358,11 @@
       const loc = blk.dataset.wlLoc;
       const [th, tw] = await Promise.all([wordTiming('hafs', loc), wordTiming('warsh', loc)]);
       blk.dataset.th = th ? th.join(',') : ''; blk.dataset.tw = tw ? tw.join(',') : '';
-      const any = !!(th || tw);
-      blk.querySelector('[data-wl-scope]').hidden = !any;
+      // اختيار «الكلمة بس / الآية كلها» بيظهر جنب الرواية اللي ليها توقيت كلمات بس (حفص دلوقتي)
+      for (const [side, t] of [['hafs', th], ['warsh', tw]]) {
+        blk.querySelector(`[data-wl-scope="${side}"]`).hidden = !t;
+        blk.querySelector(`[data-wl-hint="${side}"]`).hidden = !!t;
+      }
       blk.querySelector('[data-wl-src]').textContent = `الصوت: عبد الباسط عبد الصمد (حفص مرتّل / ورش) · ${th && tw ? 'كلمة بكلمة أو الآية كلها' : th ? 'حفص كلمة بكلمة · ورش بالآية كاملة' : 'بالآية كاملة (مفيش تسجيل للكلمة لوحدها)'} · أونلاين`;
     }
   }
@@ -381,7 +375,8 @@
     if (navigator.onLine === false) { msg.textContent = 'الصوت محتاج نت — التلاوة دي بتشتغل أونلاين بس.'; return; }
     const ayahN = side === 'hafs' ? a : r.wa;
     if (!ayahN) { msg.textContent = 'مفيش تسجيل للجزء ده.'; return; }
-    const mode = blk.querySelector('[data-wl-mode="word"]')?.getAttribute('aria-pressed') === 'true' && !blk.querySelector('[data-wl-scope]').hidden ? 'word' : 'ayah';
+    const scope = blk.querySelector(`[data-wl-scope="${side}"]`);
+    const mode = scope && !scope.hidden && scope.querySelector('[data-wl-mode="word"]')?.getAttribute('aria-pressed') === 'true' ? 'word' : 'ayah';
     const t = (side === 'hafs' ? blk.dataset.th : blk.dataset.tw) || '';
     const range = mode === 'word' && t ? t.split(',').map(Number) : null;
     listenAudio = listenAudio || new Audio();
@@ -405,7 +400,7 @@
   function wireListen(root) {
     root.querySelectorAll('.warsh-listen').forEach(blk => {
       blk.querySelectorAll('[data-wl]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); playListen(blk, b.dataset.wl); }));
-      blk.querySelectorAll('[data-wl-mode]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); blk.querySelectorAll('[data-wl-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+      blk.querySelectorAll('[data-wl-mode]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const sc = b.closest('[data-wl-scope]'); sc.querySelectorAll('[data-wl-mode]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
     });
     prepListen(root);
   }
@@ -424,24 +419,25 @@
       ${listenBlock(loc)}
       <p class="warsh-pop-mech">${esc(MECH)}</p>`);
   }
-  function showUsul(mark) {
-    const locs = mark.dataset.locs.split(',').filter(l => data.words[l]);
+  function showUsul(el) {
+    const loc = el.dataset.loc, r = data.words[loc];
     const b = box();
     b?.querySelectorAll('.warsh-usul-focus').forEach(x => x.classList.remove('warsh-usul-focus'));
-    locs.forEach(l => b?.querySelector(`.mushaf-word[data-loc="${l}"]`)?.classList.add('warsh-usul-focus'));
-    const rules = [...new Set(locs.flatMap(l => data.words[l].u))];
-    const rows = locs.map(l => `${wordRow(l)}<p class="warsh-pop-rule">${esc(data.words[l].u.map(ruleName).join('، '))}</p>${listenBlock(l)}`).join('');
-    showPopover(mark, `<p class="warsh-pop-title">قواعد ورش العامة في السطر ده</p>${rows}
+    el.classList.add('warsh-usul-focus');
+    const rules = [...new Set(r.u || [])];
+    showPopover(el, `<p class="warsh-pop-title">كلمة نطقها بيختلف في ورش (قاعدة عامة)</p>${wordRow(loc)}
+      <p class="warsh-pop-rule">القاعدة: ${esc(rules.map(ruleName).join('، '))}</p>
+      ${listenBlock(loc)}
       <div class="warsh-pop-explain">${rules.map(id => `<p><b>${esc(ruleName(id))}:</b> ${esc(NO_EXPLAIN)}</p>`).join('')}<p class="warsh-pop-meta">${esc(EXPLAIN_REF)}</p></div>
       <p class="warsh-pop-mech">${esc(MECH)}</p>`);
   }
 
   function onPageClick(e) {
     if (!prefs.on || !data) return;
-    const mark = e.target.closest?.('.warsh-usul-mark');
-    if (mark) { e.preventDefault(); e.stopPropagation(); showUsul(mark); return; }
     const w = e.target.closest?.('.mushaf-word.warsh-farsh');
-    if (w) { e.preventDefault(); e.stopPropagation(); showFarsh(w); }
+    if (w) { e.preventDefault(); e.stopPropagation(); showFarsh(w); return; }
+    const u = e.target.closest?.('.mushaf-word.warsh-usul-word');
+    if (u) { e.preventDefault(); e.stopPropagation(); showUsul(u); }
   }
 
   /* ── main ── */
@@ -467,11 +463,11 @@
     ensurePanel();
     const b = box();
     b?.addEventListener('click', onPageClick, true);
-    b?.addEventListener('touchend', e => { if (e.target.closest?.('.warsh-usul-mark,.mushaf-word.warsh-farsh') && prefs.on) e.stopPropagation(); }, true);
+    b?.addEventListener('touchend', e => { if (e.target.closest?.('.mushaf-word.warsh-usul-word,.mushaf-word.warsh-farsh') && prefs.on) e.stopPropagation(); }, true);
     window.addEventListener('rafiq-mushaf-page-rendered', () => apply());
     window.addEventListener('rafiq-view-change', closePopover);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closePopover(); });
-    document.addEventListener('click', e => { if (!e.target.closest?.('#warshPopover,.warsh-usul-mark,.warsh-farsh')) closePopover(); });
+    document.addEventListener('click', e => { if (!e.target.closest?.('#warshPopover,.warsh-usul-word,.warsh-farsh')) closePopover(); });
     if (prefs.on) apply(); else renderPanel();
   }
 

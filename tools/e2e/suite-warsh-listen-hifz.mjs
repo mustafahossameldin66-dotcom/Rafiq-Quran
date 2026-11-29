@@ -40,8 +40,14 @@ export async function run({ browser, url, check }) {
   await page.waitForTimeout(400);
   const pop = await page.evaluate(() => {
     const b = document.querySelector('#warshPopover .warsh-listen');
-    return { hafs: !!b.querySelector('[data-wl="hafs"]'), warsh: !!b.querySelector('[data-wl="warsh"]'), note: b.querySelector('.warsh-listen-note').textContent, src: b.querySelector('[data-wl-src]').textContent, scopeHidden: b.querySelector('[data-wl-scope]').hidden, th: b.dataset.th };
+    const vis = e => !!e && !e.hidden && e.offsetParent !== null;
+    const hs = b.querySelector('[data-wl-scope="hafs"]'), ws = b.querySelector('[data-wl-scope="warsh"]');
+    return { hafs: !!b.querySelector('[data-wl="hafs"]'), warsh: !!b.querySelector('[data-wl="warsh"]'), note: b.querySelector('.warsh-listen-note').textContent, src: b.querySelector('[data-wl-src]').textContent, scopeHidden: hs.hidden, th: b.dataset.th, tw: b.dataset.tw,
+      hafsScopeInHafsRow: hs.closest('[data-wl-side]')?.dataset.wlSide === 'hafs', hafsScopeVis: vis(hs), warshScopeVis: vis(ws),
+      warshHint: vis(b.querySelector('[data-wl-hint="warsh"]')) ? b.querySelector('[data-wl-hint="warsh"]').textContent : '', hafsHintVis: vis(b.querySelector('[data-wl-hint="hafs"]')) };
   });
+  check('«الكلمة بس / الآية كلها» sits only next to ▶ حفص (shown when Hafs has word timing); Warsh has no such toggle', pop.hafsScopeInHafsRow && pop.hafsScopeVis === !!pop.th && pop.hafsHintVis === !pop.th && (pop.tw ? true : !pop.warshScopeVis), JSON.stringify(pop));
+  check('Next to ▶ ورش a clear line says Warsh is whole-ayah only (no word timing in the Warsh recording)', pop.tw ? true : /الآية كاملة بس/.test(pop.warshHint) && /مفيش توقيت للكلمات/.test(pop.warshHint), pop.warshHint);
   check('Farsh word popover shows «اسمع الفرق» with ▶ حفص / ▶ ورش and a one-line «في حفص: … / في ورش: …» note from the data', pop.hafs && pop.warsh && /^في حفص: «.+» \/ في ورش: «.*»/.test(pop.note), `${loc} ${pop.note}`);
   check('Source line names Abdul Basit, says Warsh is whole-ayah, and online', /عبد الباسط/.test(pop.src) && /أونلاين/.test(pop.src) && (pop.th ? /ورش بالآية كاملة/.test(pop.src) : /بالآية كاملة/.test(pop.src)), pop.src);
 

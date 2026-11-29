@@ -399,7 +399,7 @@
     const w = ev.target.closest?.('.mushaf-word.rk-mut'); if (!w) return;
     const box = document.getElementById('mushafVerses');
     if (box?.classList.contains('mask-mode')) return;
-    if (w.matches('.is-gharib-word,.is-red-mistake-word') || (window.RAFIQ_WARSH?.isOn?.() && w.matches('.warsh-farsh'))) return;
+    if (w.matches('.is-gharib-word,.is-red-mistake-word') || (window.RAFIQ_WARSH?.isOn?.() && w.matches('.warsh-farsh,.warsh-usul-word'))) return;
     const [s, a] = w.dataset.loc.split(':').map(Number);
     ev.preventDefault(); ev.stopPropagation();
     openAyah(s, a);
