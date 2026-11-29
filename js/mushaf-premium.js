@@ -82,7 +82,7 @@
     Promise.allSettled(jobs).catch(()=>{});
   }
   function savePosition(){try{localStorage.setItem(stateKey,JSON.stringify({page:pageNo,surah:surahNo,ayah:selectedAyah}))}catch{}}
-  function getSurah(s){return quran.find(x=>Number(x.s)===Number(s))||quran[0]}
+  function getSurah(s){const q=quran.length?quran:(window.RAFIQ_API?.quran||window.RAFIQ_QURAN||[]);return (Array.isArray(q)?q:[]).find(x=>Number(x.s)===Number(s))||q[0]}
   function setStatus(msg,show){const el=$('#mushafLoading');if(el){el.textContent=msg||'';el.hidden=!show}}
   function openSource(s,a,type,book){const u=new URL(`${QP_WEB}/embed`);u.searchParams.set('surah',s);u.searchParams.set('ayah',a);u.searchParams.set('type',type);u.searchParams.set('book',book===TAFSIR_BOOK?TAFSIR_QP_BOOK_ID:book);u.searchParams.set('theme','dark');u.searchParams.set('bg','transparent');u.searchParams.set('lock','1');u.searchParams.set('ayah_text','1');return u.toString()}
   function sourceLinks(s,a,book=TAFSIR_BOOK){
@@ -775,6 +775,7 @@
   }
 
   function goToPage(p,{surah=0,ayah=0,range=null,scroll=false,direction=null}={}){
+    if(!initialized){start(true).then(()=>{if(initialized)goToPage(p,{surah,ayah,range,scroll,direction});});return;}
     const target=Math.max(1,Math.min(604,Number(p)||1));
     if(target!==pageNo){
       if(!ayah)hideAyahBar();
@@ -796,6 +797,7 @@
   }
 
   function goToAyah(s,a,{scroll=true,range=null,select=true}={}){
+    if(!initialized){start(true).then(()=>{if(initialized)goToAyah(s,a,{scroll,range,select});});return;}
     const sNo=Number(s)||1, aNo=Number(a)||1;
     const pg=window.RAFIQ_QURAN_INDEX?.pageForAyah?.(sNo,aNo)||1;
     goToPage(pg,{surah:sNo,ayah:select?aNo:0,range,scroll:false});
@@ -1043,8 +1045,16 @@
     audio.play().then(()=>toast(`بدأت تلاوة الآية ${a}`)).catch(()=>toast('التلاوة تحتاج اتصالًا أو تنزيلًا مسبقًا.'));
   }
 
-  let initialized=false;
-  async function start(){
+  let initialized=false, starting=null;
+  // خفة الموبايل: تخطيط الصفحات (qul-madani-v2.json ~0.7 ميجا) ورسم الصفحة بيستنّوا لحد ما المصحف يتفتح
+  // أو حد يطلب صفحة/آية. الملف لسه في كاش الـ SW، فالمصحف شغال أوفلاين زي ما هو.
+  const quranViewOpen=()=>document.body.dataset.view==='quran'||!!document.querySelector('#view-quran.active');
+  function start(force=false){
+    if(initialized)return Promise.resolve();
+    if(!force&&!quranViewOpen())return Promise.resolve();
+    return starting||(starting=startNow().finally(()=>{starting=null;}));
+  }
+  async function startNow(){
     if(initialized)return;
     let data=window.RAFIQ_API?.quran||window.RAFIQ_QURAN||[];
     if((!Array.isArray(data)||data.length<114)&&typeof window.RAFIQ_FETCH_QURAN==='function'){
@@ -1229,7 +1239,7 @@
       closeGharibPopover();
       closeRedWordPopover();
       if(e.detail?.view!=='quran')clearAyahSelection();
-      else syncAyahBarPosition();
+      else {if(!initialized)start(true);syncAyahBarPosition();}
     });
     window.addEventListener('resize',syncAyahBarPosition,{passive:true});
     const fp=document.getElementById('floatingPlayer');

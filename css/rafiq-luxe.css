@@ -3163,3 +3163,10 @@ body:not([data-view="quran"]) #mushafAyahBar,
 .footnote {
   color: #cfe2d8 !important;
 }
+
+/* 29 نوفمبر: الإعدادات = أساسيات ظاهرة + «إعدادات متقدمة» مقفولة */
+.settings-essentials { display:grid; gap:12px; }
+.settings-essentials h3 { margin:0; }
+.settings-essentials-grid { grid-template-columns:1fr !important; }
+.settings-advanced > .settings-collapse-head { cursor:pointer; list-style:none; }
+.settings-advanced-body { display:grid; gap:14px; padding-top:14px; }

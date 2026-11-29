@@ -509,12 +509,23 @@
     }
   };
 
+  // خفة الموبايل: النجوم بتترسم وتفضل ثابتة لما الحركة مقفولة، والحلقة بتقف خالص لما التاب يستخبى
+  // (مفيش rAF شغال على الفاضي). الشكل نفسه ما بيتغيّرش.
+  const motionOff = () => document.body.dataset.motion === 'off';
+  const halt = () => { if (animId) cancelAnimationFrame(animId); animId = null; };
+  const syncLoop = () => {
+    if (document.hidden || (window.RAFIQ_PERF && window.RAFIQ_PERF.suspended)) { halt(); return; }
+    if (motionOff()) { halt(); lastFrameT = 0; requestAnimationFrame(t => { render(t); halt(); }); return; } // فريم واحد ثابت
+    if (!animId) { prevT = performance.now(); animId = requestAnimationFrame(render); }
+  };
   document.addEventListener('visibilitychange', () => {
-    visible = !document.hidden; if (visible) prevT = performance.now(); });
+    visible = !document.hidden; if (visible) prevT = performance.now(); syncLoop(); });
+  document.addEventListener('rafiq-motion', () => setTimeout(syncLoop, 0));
   animId = requestAnimationFrame(render);
+  if (motionOff()) syncLoop();
   // Simplicity Mode / فضاء التلاوة: the star canvas stops completely (no hidden loop) and resumes on exit
   window.addEventListener('rafiq-bg-suspend', () => { cancelAnimationFrame(animId); animId = null; });
-  window.addEventListener('rafiq-bg-resume', () => { if (!animId) { prevT = performance.now(); animId = requestAnimationFrame(render); } });
+  window.addEventListener('rafiq-bg-resume', () => { if (!animId && !motionOff()) { prevT = performance.now(); animId = requestAnimationFrame(render); } });
   if (window.RAFIQ_PERF && window.RAFIQ_PERF.suspended) { cancelAnimationFrame(animId); animId = null; }
 
   // ── 6. Quran Focus Chamber ──────────────────────────────────────────────────

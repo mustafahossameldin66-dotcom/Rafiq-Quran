@@ -31,9 +31,11 @@
   const mb = bytes => (bytes / 1048576).toFixed(1);
 
   // ── الإعدادات ──
-  const DEFAULTS = { level: 'a', when: 'segment', hint: true, auto: true, overrides: {}, slowDevice: false, msPerSec: null };
+  const DEFAULTS = { level: 'a', when: 'ayah', liveV1: true, hint: true, auto: true, overrides: {}, slowDevice: false, msPerSec: null };
   function load() { try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch { return { ...DEFAULTS }; } }
   let S = load();
+  // 29 نوفمبر: «آية آية وانت بتسمّع» بقى الافتراضي (مصطفى كان متوقع النص يظهر ويتصحح وهو بيسمّع). مرة واحدة بس، وبعدها اختيار المستخدم بيتحترم.
+  if (!S.liveV1) { S.when = 'ayah'; S.liveV1 = true; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage full: settings stay in memory */ } }
   function weakDevice() {
     const tier = document.body?.dataset?.perfTier;
@@ -133,7 +135,7 @@
 
   // ── التسجيل ──
   class Session {
-    constructor({ auto, onLevel, onSilence, onVoice }) { Object.assign(this, { auto, onLevel, onSilence, onVoice }); this.parts = []; this.queue = Promise.resolve(); this.pcm = new Float32Array(16000 * 60); this.len = 0; }
+    constructor({ auto, onLevel, onSilence, onVoice, onBusy }) { Object.assign(this, { auto, onLevel, onSilence, onVoice, onBusy }); this.parts = []; this.queue = Promise.resolve(); this.pcm = new Float32Array(16000 * 60); this.len = 0; }
     async start() {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
       this.chunks = [];
@@ -178,7 +180,9 @@
       if (z - a < 16000 * 0.3) return this.queue;
       this.chunkStart = z;
       const pcm = this.pcm.slice(a, z);
-      this.queue = this.queue.then(() => call('infer', { pcm, offset: a / 16000 }, [pcm.buffer])).then(r => { this.parts.push(r); this.onPart?.(r); return r; }).catch(e => { this.error = e; });
+      this.busy = (this.busy || 0) + 1; this.onBusy?.(this.busy);
+      this.queue = this.queue.then(() => call('infer', { pcm, offset: a / 16000 }, [pcm.buffer])).then(r => { this.parts.push(r); this.onPart?.(r); return r; }).catch(e => { this.error = e; })
+        .finally(() => { this.busy--; this.onBusy?.(this.busy); });
       return this.queue;
     }
     async stop() {
@@ -204,15 +208,26 @@
     if (!verses.length) return;
     const panel = document.createElement('div');
     panel.className = 'tasmee-panel';
-    panel.innerHTML = `<div class="tasmee-row"><button type="button" class="btn tasmee-rec-btn" data-tasmee-start>🎙 سمّع وسجّل</button><label class="tasmee-auto-toggle" hidden><input type="checkbox" data-tasmee-auto> التصحيح التلقائي</label><span class="tasmee-status" aria-live="polite"></span></div><div class="tasmee-live" hidden><span class="tasmee-dot" aria-hidden="true"></span><span class="tasmee-time">0:00</span><button type="button" class="btn primary" data-tasmee-stop>خلصت ✓</button><button type="button" class="btn tasmee-hint-btn" data-tasmee-hint hidden>محتاج تلميح؟</button><span class="tasmee-hint-word"></span></div><div class="tasmee-ayah-notes" hidden></div><div class="tasmee-review" hidden></div>`;
+    panel.innerHTML = `<div class="tasmee-row"><button type="button" class="btn tasmee-rec-btn" data-tasmee-start>🎙 سمّع وسجّل</button><label class="tasmee-auto-toggle" hidden><input type="checkbox" data-tasmee-auto> التصحيح التلقائي</label><span class="tasmee-status" aria-live="polite"></span></div><div class="tasmee-dl-row" hidden><button type="button" class="btn primary tasmee-dl-btn" data-tasmee-dl>حمّل التصحيح التلقائي (${MODEL_MB} ميجا، مرة واحدة)</button><span class="tasmee-dl-progress" aria-live="polite"></span><small class="muted tasmee-dl-note">من غير التحميل ده، «سمّع وسجّل» بيسجّل صوتك بس وإنت تراجع بنفسك. بعده التصحيح بيشتغل على موبايلك من غير نت.</small></div><p class="muted tasmee-how" hidden>التصحيح بيظهر آية آية مش كلمة كلمة: اسكت ثانية بعد كل آية، وهتلاقيها ظهرت قدامك والكلمة اللي غلطت فيها بالأحمر.</p><div class="tasmee-live" hidden><span class="tasmee-dot" aria-hidden="true"></span><span class="tasmee-time">0:00</span><button type="button" class="btn primary" data-tasmee-stop>خلصت ✓</button><button type="button" class="btn tasmee-hint-btn" data-tasmee-hint hidden>محتاج تلميح؟</button><span class="tasmee-hint-word"></span></div><div class="tasmee-ayah-notes" hidden></div><div class="tasmee-checking" hidden aria-live="polite">بيراجع الآية…</div><div class="tasmee-review" hidden></div>`;
     const hints = card.querySelector('.mem-recite-hints');
     (hints ? hints.after(panel) : card.appendChild(panel));
     const $ = s => panel.querySelector(s);
     const autoToggle = $('[data-tasmee-auto]'), status = $('.tasmee-status');
-    modelState().then(st => {
-      if (st.ready) { $('.tasmee-auto-toggle').hidden = false; autoToggle.checked = S.auto !== false; }
-      else status.textContent = 'التصحيح التلقائي محتاج تحميل الموديل مرة واحدة من الإعدادات.';
-    });
+    const syncModelUi = st => {
+      $('.tasmee-dl-row').hidden = !!st.ready;
+      $('.tasmee-auto-toggle').hidden = !st.ready;
+      $('.tasmee-how').hidden = S.when !== 'ayah';
+      if (st.ready) autoToggle.checked = S.auto !== false;
+    };
+    modelState().then(syncModelUi);
+    $('[data-tasmee-dl]').onclick = async () => {
+      const btn = $('[data-tasmee-dl]'), prog = $('.tasmee-dl-progress');
+      btn.disabled = true; prog.textContent = '0%';
+      const ok = await downloadModel(x => { prog.textContent = `${Math.round(x * 100)}%`; });
+      btn.disabled = false; prog.textContent = '';
+      if (ok) { S.auto = true; save(); toast('التصحيح التلقائي اتحمّل ✓ وبقى شغال من غير نت.'); renderSettings(); }
+      syncModelUi(await modelState());
+    };
     autoToggle.onchange = () => { S.auto = autoToggle.checked; save(); };
     let sess = null, timer = null, hintShown = false, shownAyat = new Set(), applied = [];
     const reciteText = card.querySelector('#reciteText');
@@ -224,12 +239,13 @@
       const auto = !$('.tasmee-auto-toggle').hidden && autoToggle.checked;
       if (reciteText) { reciteText.hidden = true; reciteText.innerHTML = ''; }
       $('.tasmee-review').hidden = true; $('.tasmee-review').innerHTML = '';
-      $('.tasmee-ayah-notes').hidden = true; $('.tasmee-ayah-notes').innerHTML = '';
+      $('.tasmee-ayah-notes').hidden = true; $('.tasmee-ayah-notes').innerHTML = ''; $('.tasmee-checking').hidden = true;
       shownAyat = new Set(); applied = []; hintShown = false;
       if (auto) { status.textContent = 'بنجهّز الموديل…'; try { await ensureWorker(); } catch { status.textContent = 'الموديل مش جاهز؛ هنسجّل بس وتراجع بنفسك.'; } }
       const useAuto = auto && !!workerReady;
       sess = new Session({
         auto: useAuto,
+        onBusy: n => { if (useAuto && S.when === 'ayah') $('.tasmee-checking').hidden = n <= 0; },
         onVoice: () => { if (hintShown) { hintShown = false; $('[data-tasmee-hint]').hidden = true; } },
         onSilence: () => { if (useAuto && S.hint !== false && !hintShown) { hintShown = true; $('[data-tasmee-hint]').hidden = false; $('.tasmee-hint-word').textContent = ''; } }
       });
@@ -238,7 +254,7 @@
       try { await sess.start(); }
       catch { toast('محتاجين إذن الميكروفون عشان نسجّل.'); sess = null; return; }
       card.classList.add('is-recording');
-      $('[data-tasmee-start]').hidden = true; $('.tasmee-auto-toggle').hidden = true; status.textContent = '';
+      $('[data-tasmee-start]').hidden = true; $('.tasmee-auto-toggle').hidden = true; $('.tasmee-dl-row').hidden = true; status.textContent = '';
       $('.tasmee-live').hidden = false;
       const t0 = performance.now();
       timer = setInterval(() => { $('.tasmee-time').textContent = mmss((performance.now() - t0) / 1000); }, 500);
@@ -247,16 +263,33 @@
     async function showCompletedAyat() {
       if (!sess) return;
       try {
-        const r = await call('judge', { keys, parts: sess.parts, opts: judgeOpts({ freeTail: true }) });
+        revealLive(await call('judge', { keys, parts: sess.parts, opts: judgeOpts({ freeTail: true }) }));
+      } catch { }
+    }
+    function revealLive(r) {
+      {
         const box = $('.tasmee-ayah-notes'); let html = '';
         r.results.forEach((x, i) => {
           const next = r.results[i + 1];
           if (x.pending || !x.complete || shownAyat.has(x.key) || !next || next.pending) return; // الآية اللي لسه بتتقري ما تتحكمش
           shownAyat.add(x.key);
-          html += `<div class="tasmee-ayah-note" data-key="${x.key}">آية ${esc(x.key.split(':')[1])}: ${x.remarks.length ? `${x.remarks.length} ملاحظة` : 'تمام ✓'}</div>`;
+          html += liveAyahHtml(x);
         });
         if (html) { box.hidden = false; box.insertAdjacentHTML('beforeend', html); }
-      } catch { }
+      }
+    }
+    panel.__tasmeeRevealLive = r => { revealLive(r); }; // للاختبارات
+
+    // الآية بتظهر بنصها بعد ما تخلصها: الكلمات الصح عادي، واللي فيها ملاحظة (نسيتها/بدّلتها) بالأحمر. من غير صوت ولا popup.
+    function liveAyahHtml(x) {
+      const v = verses.find(y => y.key === x.key); if (!v) return '';
+      const bad = new Set(x.remarks.filter(m => (m.key === x.key || !m.key) && m.severity !== 'khafi').map(m => m.word));
+      let ew = -1;
+      const body = String(v.text || '').trim().split(/\s+/).filter(Boolean).map(t => {
+        if (!/[\u0621-\u064A\u0671]/.test(t)) return `<span class="tasmee-mark">${esc(t)}</span>`;
+        ew++; return `<span class="tasmee-live-word${bad.has(ew) ? ' is-wrong' : ''}">${esc(t)}</span>`;
+      }).join(' ');
+      return `<p class="tasmee-ayah-note${x.skipped ? ' tasmee-ayah-skipped' : ''}" data-key="${x.key}"><span class="recite-ayah-num">${esc(x.key.split(':')[1])}</span> ${body} <small class="tasmee-live-sum">${x.skipped ? 'الآية دي اتقفزت' : x.remarks.length ? `${x.remarks.length} ملاحظة` : '✓'}</small></p>`;
     }
 
     $('[data-tasmee-hint]').onclick = async () => {
@@ -274,7 +307,7 @@
     $('[data-tasmee-stop]').onclick = async () => {
       if (!sess) return;
       clearInterval(timer); card.classList.remove('is-recording');
-      $('.tasmee-live').hidden = true; status.textContent = sess.auto ? 'بنراجع التسميع…' : '';
+      $('.tasmee-live').hidden = true; $('.tasmee-checking').hidden = true; status.textContent = sess.auto ? 'بنراجع التسميع…' : '';
       const t0 = performance.now();
       const blob = await sess.stop();
       let results = null;
@@ -290,7 +323,7 @@
       status.textContent = '';
       renderReview({ blob, results, noisy: sess.noisy(), waitMs, failed: sess.auto && !results });
       $('[data-tasmee-start]').hidden = false; $('[data-tasmee-start]').textContent = '🎙 سمّع تاني';
-      modelState().then(st => { if (st.ready) $('.tasmee-auto-toggle').hidden = false; });
+      modelState().then(syncModelUi);
       panel.dispatchEvent(new CustomEvent('tasmee-done', { bubbles: true, detail: { results, waitMs } }));
       sess = null;
     };

@@ -56,7 +56,7 @@ export async function run({ browser, url, check }) {
     /رجالة كبار/.test(settingsTxt) && /المد 4 من المد 6/.test(settingsTxt) && /التقليل والإمالة/.test(settingsTxt)
     && ['HisnLabs', 'Tarteel', 'obadx/muaalem', 'quran-transcript'].every(s => settingsTxt.includes(s)));
   const lv = await page.evaluate(() => ({ checked: document.querySelector('input[name="tasmeeLevel"]:checked')?.value, cExp: /تجريبي/.test(document.querySelector('input[name="tasmeeLevel"][value="c"]')?.closest('label')?.textContent || ''), when: document.querySelector('input[name="tasmeeWhen"]:checked')?.value, hint: document.querySelector('#tasmeeHintToggle')?.checked }));
-  check('Defaults: level أ, results after the whole segment, hint toggle on; level ج labelled «تجريبي»', lv.checked === 'a' && lv.when === 'segment' && lv.hint === true && lv.cExp, JSON.stringify(lv));
+  check('Defaults: level أ, results ayah by ayah while reciting (since 29 Nov), hint toggle on; level ج labelled «تجريبي»', lv.checked === 'a' && lv.when === 'ayah' && lv.hint === true && lv.cExp, JSON.stringify(lv));
   check('Model not downloaded yet → download button shown (no auto download)', Boolean(await page.$('#tasmeeDownload')));
   check('Recordings are documented as device-only (not in backup)', /على الجهاز ده بس، ومش بتدخل في النسخة الاحتياطية/.test(settingsTxt));
 
@@ -69,6 +69,8 @@ export async function run({ browser, url, check }) {
   check('Recitation modal shows «سمّع وسجّل»', Boolean(hasBtn) && /سمّع وسجّل/.test(await hasBtn.textContent()));
   const autoHidden = await page.$eval('.tasmee-auto-toggle', el => el.hidden);
   check('Without the model, auto-correction toggle is hidden (record & self-mark only)', autoHidden === true);
+  const dlRow = await page.evaluate(() => { const r = document.querySelector('.tasmee-panel .tasmee-dl-row'); return { shown: r && !r.hidden, t: r?.querySelector('[data-tasmee-dl]')?.textContent || '' }; });
+  check('Without the model, the tasmee panel itself offers «حمّل التصحيح التلقائي (23 ميجا، مرة واحدة)»', dlRow.shown && /حمّل التصحيح التلقائي/.test(dlRow.t) && /23 ميجا/.test(dlRow.t), JSON.stringify(dlRow));
   await page.click('[data-tasmee-start]');
   await page.waitForTimeout(2200);
   const live = await page.evaluate(() => ({ live: !document.querySelector('.tasmee-live').hidden, textHidden: document.querySelector('#reciteText')?.hidden !== false, rec: document.querySelector('.mem-recite-card').classList.contains('is-recording'), hint: document.querySelector('[data-tasmee-hint]').hidden }));
@@ -113,6 +115,7 @@ export async function run({ browser, url, check }) {
   await page.evaluate(k => { window.__mockKeys = k; }, keys);
   const dropKey = keys[1] || keys[0];
   await setMock({ drop: [dropKey, 1] });
+  await page.evaluate(() => window.RAFIQ_TASMEE.setSettings({ when: 'segment' })); // الفلو ده بيختبر «بعد المقطع كله»
   await openRecite(page);
   const autoOn = await page.evaluate(() => !document.querySelector('.tasmee-auto-toggle').hidden && document.querySelector('[data-tasmee-auto]').checked);
   check('With the model ready, auto-correction is on by default', autoOn);

@@ -2952,14 +2952,23 @@
   gap:8px;
 }
 .tasmee-status,.tasmee-small { color:var(--muted); font-size:12px; }
-.tasmee-auto-toggle { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:#d7e2db; }
+.tasmee-auto-toggle { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:#d7e2db;  white-space:nowrap; }
+.tasmee-auto-toggle[hidden] { display:none; }
+.tasmee-auto-toggle input { width:18px; height:18px; flex:none; margin:0; }
 .tasmee-live { margin-top:4px; }
 .tasmee-dot { width:9px; height:9px; border-radius:50%; background:#d9655b; opacity:.85; }
 .tasmee-time { font-variant-numeric:tabular-nums; color:#d7e2db; min-width:3.2em; }
 .tasmee-hint-btn { opacity:.75; font-size:12px; padding:5px 9px; }
 .tasmee-hint-word { font:400 20px/1.6 Amiri,serif; color:#f2f5ef; }
-.tasmee-ayah-notes { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; font-size:12px; color:var(--muted); }
-.tasmee-ayah-note { padding:3px 8px; border-radius:10px; border:1px solid rgba(233,205,112,.1); }
+.tasmee-ayah-notes { margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+/* 29 نوفمبر: الآية بتظهر بنصها وهو بيسمّع (آية آية) */
+.tasmee-ayah-note { margin:0; padding:8px 10px; border-radius:12px; border:1px solid rgba(233,205,112,.12); font-family:var(--quran-font, 'UthmanicHafs', serif); font-size:21px; line-height:2; color:#eef3ee; }
+.tasmee-live-word.is-wrong { color:#ff6b6b; text-decoration:underline wavy rgba(255,107,107,.7); text-underline-offset:6px; }
+.tasmee-live-sum { font-family:inherit; font-size:12px; color:var(--muted); margin-inline-start:6px; }
+.tasmee-checking { margin-top:6px; font-size:12px; color:var(--muted); opacity:.85; }
+.tasmee-dl-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; }
+.tasmee-dl-row[hidden], .tasmee-checking[hidden], .tasmee-how[hidden] { display:none; }
+.tasmee-dl-note, .tasmee-how { flex-basis:100%; font-size:12px; margin:4px 0 0; }
 .tasmee-review { margin-top:10px; }
 .tasmee-audio { width:100%; margin-bottom:8px; }
 .tasmee-summary { font-size:14px; color:#f2f5ef; margin:4px 0; }

@@ -43,6 +43,8 @@ export async function run({ browser, url, check }) {
   // ── UI ──
   const page = await freshPage(browser, url, { acceptDownloads: true, width: 390, height: 844 });
   await finishOnboarding(page);
+  // من 29 نوفمبر: على الموبايل الخلفية ثابتة افتراضيًا؛ الاختبار ده محتاج الحركة مسموحة فبيفعّلها زي المستخدم.
+  await page.evaluate(() => { const t = document.getElementById('motionToggle'); if (t && !t.checked) { t.checked = true; t.dispatchEvent(new Event('change', { bubbles: true })); } });
   await goto(page, 'progress');
   const btn = await page.evaluate(() => { const b = document.getElementById('isnadOpenBtn'); return { t: b?.textContent, v: !!b && b.offsetParent !== null }; });
   check('«سندك» card with «افتح المشجّر» is on the تقدّمي page', btn.v && /افتح المشجّر/.test(btn.t || ''), JSON.stringify(btn));

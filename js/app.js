@@ -747,6 +747,9 @@ function syncToggleLabels(){
 
 function hydrateSettings(){
   const p=state.prefs||{};
+  // خفة الموبايل (29 نوفمبر): الخلفية بتفضل بنفس الصورة والألوان بس ثابتة افتراضيًا على الموبايل والأجهزة الضعيفة،
+  // مرة واحدة بس (motionMobileV1)، واللي عايزها متحركة يفعّل «خلفية متحركة» من الإعدادات.
+  if(!p.motionMobileV1){p.motionMobileV1=true;try{if(matchMedia('(max-width: 760px), (pointer: coarse)').matches||detectPerformanceTier()==='lite')p.motion=false;}catch{}}
   // `...p` keeps every other saved preference (reciter, reciterName, ...) instead of silently dropping it.
   state.prefs={...p,motion:p.motion!==false,ocean:p.ocean!==false,style:p.style||'balanced',surface:p.surface||'balanced',performance:p.performance||detectPerformanceTier(),fontSize:p.fontSize||'normal',contrast:p.contrast!==false,showGharibUnderlines:p.showGharibUnderlines!==false,maghribMode:p.maghribMode==='fixed'?'fixed':'location',maghribFixedMinutes:Number.isFinite(Number(p.maghribFixedMinutes))?Number(p.maghribFixedMinutes):18*60+30};
   const motionToggle=$('#motionToggle'), oceanToggle=$('#oceanToggle'), contrastToggle=$('#contrastToggle'), gharibToggle=$('#gharibToggle');

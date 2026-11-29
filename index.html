@@ -42,10 +42,10 @@
 
 <link href="css/ambient-effects.css?v=d96a6214" rel="stylesheet"/>
 <link href="css/perfect-architecture.css?v=2c26f475" rel="stylesheet"/>
-    <link href="css/ui-enhancements.css?v=42820162" rel="stylesheet"/><link href="css/memorization-core.css?v=1da85c2b" rel="stylesheet"/><link href="css/mobile.css?v=5bf512a7" rel="stylesheet"/>
+    <link href="css/ui-enhancements.css?v=42820162" rel="stylesheet"/><link href="css/memorization-core.css?v=6137b0ea" rel="stylesheet"/><link href="css/mobile.css?v=5bf512a7" rel="stylesheet"/>
     <link href="css/quran-ornaments.css?v=35c54f06" rel="stylesheet"/>
 <link href="css/mihrab-identity.css" rel="stylesheet"/>
-<link href="css/rafiq-luxe.css?v=b45f3c1e" rel="stylesheet"/>
+<link href="css/rafiq-luxe.css?v=78cbad7e" rel="stylesheet"/>
 </head>
 <body>
 <div class="rq-ambient" aria-hidden="true"></div>
@@ -422,7 +422,25 @@
 <section class="view" data-ambient="settings" id="view-settings">
 <div class="section-head"><div><h2>الإعدادات</h2><p>تفاصيل المظهر والحفظ المحلي والاتصال.</p></div></div>
 <div class="settings"><div class="mem-settings-help"><button class="btn" id="methodBtn" type="button">طريقة الحفظ</button></div>
-<div class="switch"><div><b>الحركة</b><div class="muted">إيقاف الحركة يثبت الخلفية والنجوم والتأثيرات فورًا.</div></div><div class="toggle-with-state"><span class="toggle-state-label is-on" data-toggle-state="motionToggle">مفعّل</span><label class="toggle" data-a11y-labeled="true"><input checked="" id="motionToggle" type="checkbox"/><span></span><span class="sr-only">الحركة</span></label></div></div>
+<section class="card settings-essentials" id="settingsEssentials" aria-labelledby="settingsEssentialsTitle">
+<h3 id="settingsEssentialsTitle">الأساسيات</h3>
+<div class="switch"><div><b>خلفية متحركة</b><div class="muted">نفس الخلفية والنجوم بالظبط. على الموبايل بتبقى ثابتة افتراضيًا عشان التطبيق يبقى أخف؛ فعّلها لو عايزها تتحرك.</div></div><div class="toggle-with-state"><span class="toggle-state-label is-on" data-toggle-state="motionToggle">مفعّل</span><label class="toggle" data-a11y-labeled="true"><input checked="" id="motionToggle" type="checkbox"/><span></span><span class="sr-only">خلفية متحركة</span></label></div></div>
+<div class="access-grid settings-essentials-grid">
+<div class="access-control">
+<div><b>حجم النص</b><small>اضبط حجم الكتابة دون تغيير الهوية البصرية.</small></div>
+<div aria-label="حجم النص" class="font-buttons" role="group">
+<button aria-label="تصغير النص" class="a11y-btn" data-font-size="small" type="button">−A</button>
+<button aria-label="حجم النص الافتراضي" class="a11y-btn active" data-font-size="normal" type="button">A</button>
+<button aria-label="تكبير النص" class="a11y-btn" data-font-size="large" type="button">+A</button>
+<button aria-label="تكبير النص جدًا" class="a11y-btn" data-font-size="xlarge" type="button">++A</button>
+</div>
+</div>
+</div>
+</section>
+<div class="card"><h3>البيانات والنسخة الاحتياطية</h3><p>التقدم والحفظ والبيانات تُخزّن محليًا على جهازك. نزّل نسخة JSON تشمل بيانات التطبيق ومحرك الحفظ معًا، ثم استوردها عند الحاجة.</p><div class="hero-actions"><button class="btn" id="exportData" type="button">تصدير البيانات</button><button class="btn" id="importDataBtn" type="button">استيراد البيانات</button><label class="sr-only" for="importData">ملف استيراد البيانات</label><input accept="application/json" hidden="" id="importData" type="file"/><button class="btn" id="privacyBtn" type="button">سياسة الخصوصية</button><button class="btn" id="aboutBtn" type="button">عن التطبيق والمصادر</button><button class="btn" id="settingsInstallBtn" type="button" hidden><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> تثبيت التطبيق</button></div><div class="backup-danger-zone"><button class="btn danger-action" id="clearData" type="button">مسح البيانات المحلية</button><div class="clear-data-confirm" id="clearDataConfirm" hidden><p><strong>تحذير:</strong> سيتم مسح جميع بيانات الحفظ والتقدّم والإعدادات من هذا الجهاز نهائيًا. يُفضّل تصدير نسخة احتياطية أولًا.</p><div class="clear-confirm-actions"><button class="btn" id="clearDataExportFirst" type="button">تصدير نسخة أولًا</button><button class="btn danger-action" id="clearDataConfirmBtn" type="button">نعم، امسح البيانات المحلية</button><button class="btn" id="clearDataCancelBtn" type="button">إلغاء</button></div></div></div></div>
+<details class="settings-advanced card" id="settingsAdvanced">
+<summary class="settings-collapse-head"><div><h3>إعدادات متقدمة</h3><p class="muted">المظهر بالتفصيل، المحراب، القراءة والأداء، التسميع بالصوت، دروس العربي، المغرب، الأوفلاين.</p></div><span class="collapse-chevron" aria-hidden="true">⌄</span></summary>
+<div class="settings-advanced-body">
 <div class="switch"><div><b>المحراب الضوئي <small class="exp-tag">تجريبي</small></b><div class="muted">قوس ضوء ناعم خلف آية اليوم في مركز اليوم. أوقفه إن شعرت أنه يشتّت.</div></div><div class="toggle-with-state"><span class="toggle-state-label is-on" data-toggle-state="mihrabGlowToggle">مفعّل</span><label class="toggle" data-a11y-labeled="true"><input checked="" id="mihrabGlowToggle" type="checkbox"/><span></span><span class="sr-only">المحراب الضوئي</span></label></div></div>
 <details class="settings-appearance-group card">
 <summary class="settings-collapse-head">
@@ -465,15 +483,6 @@
 </div>
 <div class="access-grid">
 <div class="access-control">
-<div><b>حجم النص</b><small>اضبط حجم الكتابة دون تغيير الهوية البصرية.</small></div>
-<div aria-label="حجم النص" class="font-buttons" role="group">
-<button aria-label="تصغير النص" class="a11y-btn" data-font-size="small" type="button">−A</button>
-<button aria-label="حجم النص الافتراضي" class="a11y-btn active" data-font-size="normal" type="button">A</button>
-<button aria-label="تكبير النص" class="a11y-btn" data-font-size="large" type="button">+A</button>
-<button aria-label="تكبير النص جدًا" class="a11y-btn" data-font-size="xlarge" type="button">++A</button>
-</div>
-</div>
-<div class="access-control">
 <div><b>تباين أعلى</b><small>زيادة وضوح النصوص والحدود مع الحفاظ على ألوان رفيق القرآن.</small></div>
 <div class="toggle-with-state"><span class="toggle-state-label is-on" data-toggle-state="contrastToggle">مفعّل</span><label class="toggle" data-a11y-labeled="true"><input checked="" id="contrastToggle" type="checkbox"/><span aria-hidden="true"></span><span class="sr-only">تباين أعلى</span></label></div>
 </div>
@@ -515,8 +524,8 @@
 <small class="muted" id="tasmeeLevelCNote"></small>
 </fieldset>
 <fieldset class="tasmee-when"><legend>الملاحظات تظهر إمتى؟</legend>
-<label><input type="radio" name="tasmeeWhen" value="segment" checked> بعد المقطع كله (الافتراضي)</label>
-<label><input type="radio" name="tasmeeWhen" value="ayah"> بعد كل آية ما تخلص</label>
+<label><input type="radio" name="tasmeeWhen" value="ayah" checked> آية آية وانت بتسمّع (الافتراضي): كل آية تظهر بعد ما تخلصها وتسكت، والغلط بالأحمر</label>
+<label><input type="radio" name="tasmeeWhen" value="segment"> بعد المقطع كله بس</label>
 <small class="muted">مفيش صوت ولا اهتزاز ولا حاجة بتوقفك وانت بتسمّع.</small>
 </fieldset>
 <div class="switch"><div><b>زرار «محتاج تلميح؟»</b><div class="muted">لو سكتّ أكتر من 5 ثواني يظهر زرار صغير هادي، ومش بيكشف الكلمة إلا لو دوست عليه.</div></div><label class="toggle" data-a11y-labeled="true"><input checked id="tasmeeHintToggle" type="checkbox"/><span aria-hidden="true"></span><span class="sr-only">زرار محتاج تلميح</span></label></div>
@@ -564,7 +573,8 @@
 <div class="hero-actions"><button class="btn primary" id="prepareOfflineCore" type="button"><svg class="rq-ico" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> تجهيز المواد العلمية أوفلاين</button><button class="btn" id="refreshOfflineStatus" type="button">تحديث الحالة</button></div>
 <small class="muted" id="offlineLastUpdate">—</small>
 </section>
-<div class="card"><h3>البيانات والنسخة الاحتياطية</h3><p>التقدم والحفظ والبيانات تُخزّن محليًا على جهازك. نزّل نسخة JSON تشمل بيانات التطبيق ومحرك الحفظ معًا، ثم استوردها عند الحاجة.</p><div class="hero-actions"><button class="btn" id="exportData" type="button">تصدير البيانات</button><button class="btn" id="importDataBtn" type="button">استيراد البيانات</button><label class="sr-only" for="importData">ملف استيراد البيانات</label><input accept="application/json" hidden="" id="importData" type="file"/><button class="btn" id="privacyBtn" type="button">سياسة الخصوصية</button><button class="btn" id="aboutBtn" type="button">عن التطبيق والمصادر</button><button class="btn" id="settingsInstallBtn" type="button" hidden><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> تثبيت التطبيق</button></div><div class="backup-danger-zone"><button class="btn danger-action" id="clearData" type="button">مسح البيانات المحلية</button><div class="clear-data-confirm" id="clearDataConfirm" hidden><p><strong>تحذير:</strong> سيتم مسح جميع بيانات الحفظ والتقدّم والإعدادات من هذا الجهاز نهائيًا. يُفضّل تصدير نسخة احتياطية أولًا.</p><div class="clear-confirm-actions"><button class="btn" id="clearDataExportFirst" type="button">تصدير نسخة أولًا</button><button class="btn danger-action" id="clearDataConfirmBtn" type="button">نعم، امسح البيانات المحلية</button><button class="btn" id="clearDataCancelBtn" type="button">إلغاء</button></div></div></div></div>
+</div>
+</details>
 <div class="card"><h3>واجهت مشكلة؟</h3><p>أي شيء غريب أو لا يعمل كما ينبغي، أبلغني عنه مباشرة.</p><div class="hero-actions"><button class="btn primary" id="reportIssueEmail" type="button">إبلاغ عن مشكلة</button></div></div>
 </div>
 <div class="footnote">رفيق القرآن · <button class="inline-link-btn" id="aboutLinkFooter" type="button">عن التطبيق والمصادر</button></div>
@@ -618,7 +628,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="js/tajweed-parser.js?v=b9066255"></script>
 <script src="js/content-manager.js?v=f04903db"></script>
-<script src="js/feature-loader.js"></script><script src="js/app.js?v=7791cb5d"></script><script src="js/memorization-engine.js?v=41d1a0d8"></script><script src="js/tasmee-engine.js?v=e92dcf0d"></script><script src="js/tasmee.js?v=fbc23fc1"></script>
+<script src="js/feature-loader.js"></script><script src="js/app.js?v=437807cc"></script><script src="js/memorization-engine.js?v=41d1a0d8"></script><script src="js/tasmee-engine.js?v=e92dcf0d"></script><script src="js/tasmee.js?v=cfad5196"></script>
 <script src="js/settings.js?v=9c025db1"></script><script src="js/quran-index.js?v=7f0c4a4d"></script><script src="js/mobile-shell.js?v=88ed5773"></script>
 <script src="js/sw-register.js"></script>
 <script>window.RAFIQ_AMBIENT_MODE='combined';</script>
@@ -690,7 +700,7 @@
 
 })();
 </script>
-<script src="js/mushaf-premium.js?v=8e30f837"></script>
+<script src="js/mushaf-premium.js?v=c65f83e2"></script>
 <script src="js/comfort-reader.js?v=0f69422b"></script>
 <script src="js/warsh-diff.js?v=ae1a6318"></script>
 <script src="js/i3rab-lessons.js?v=2b6a2f4f"></script>

@@ -58,7 +58,8 @@ export async function finishOnboarding(page, reciterIndex = null) {
   for (let i = 0; i < 4; i++) { await page.click('#onboardingNext', { force: true }).catch(() => {}); await page.waitForTimeout(200); }
   await page.waitForTimeout(700);
 }
-export const goto = async (page, view) => { await page.evaluate(v => document.querySelector(`#bottomNav [data-view="${v}"], [data-view="${v}"]`)?.click(), view); await page.waitForTimeout(600); };
+// الإعدادات المتقدمة مقفولة افتراضيًا (من 29 نوفمبر)؛ الاختبارات القديمة بتفتحها عشان توصل لعناصرها.
+export const goto = async (page, view, { advanced = true } = {}) => { await page.evaluate(([v, adv]) => { document.querySelector(`#bottomNav [data-view="${v}"], [data-view="${v}"]`)?.click(); if (v === 'settings' && adv) { const d = document.getElementById('settingsAdvanced'); if (d) d.open = true; } }, [view, advanced]); await page.waitForTimeout(600); };
 
 /** Simulated calendar for the memorization engine: day(n) = 2026-03-01 + n days. */
 export async function installClock(page) {
