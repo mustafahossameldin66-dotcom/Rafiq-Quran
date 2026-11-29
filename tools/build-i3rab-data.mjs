@@ -4,6 +4,9 @@
 //   • quranic-corpus-morphology-0.4.txt.gz — Quranic Arabic Corpus morphology v0.4 (Kais Dukes, GNU GPL),
 //     verbatim copy (gzipped) of the official download, fetched 2026-11-28 from the mirror
 //     http://textminingthequran.com/data/quranic-corpus-morphology-0.4.txt (official: http://corpus.quran.com/download).
+//   • i3rab-syntax-overlay.json.gz — sentence roles (مبتدأ، حال، تمييز، بدل…) built by tools/build-i3rab-syntax-overlay.py
+//     from «The Quranic Treebank» (NoorBayan, MIT; built on the Quranic Arabic Corpus; via the Quranpedia dump),
+//     each word cross-checked with MASAQ (Sawalha et al., CC BY 3.0) and «التبيان في إعراب القرآن» للعكبري (أوجه check).
 //   • ajrumiyya-wikisource.txt — متن الآجرومية from Arabic Wikisource (only CSS + zero-width spaces stripped).
 // RULE: every label is assembled mechanically from the corpus tags through the FIXED term table below
 // (terms copied from corpus.quran.com tagset.jsp / morphologicalfeatures.jsp and the corpus' own Arabic
@@ -171,32 +174,42 @@ const sections = {};
     if (m) sections[m[1].trim()] = (lines[i + 1] || '').trim();
   }
 }
+/* ── sentence-role overlay (Treebank + MASAQ + العكبري) ── */
+const OV = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(SRC, 'i3rab-syntax-overlay.json.gz'))).toString('utf8'));
+// overlay flag → app flag (explicit noun فاعل/مفعول به extend the existing pronoun flags)
+const OV_FLAG = { subjN: 'subj', objN: 'obj' };
+const ov = new Map(); // "s:a:w" -> [{flag, term, st}]  st: 0 confirmed, 1 Treebank-only / أوجه, 2 MASAQ-only
+for (const [f, d] of Object.entries(OV.flags)) for (const [s, a, w, st] of d.rows) {
+  const k = `${s}:${a}:${w}`; if (!ov.has(k)) ov.set(k, []);
+  ov.get(k).push({ flag: OV_FLAG[f] || f, term: d.term, st });
+}
+const SYN_SRC = 'المصدر: The Quranic Treebank (NoorBayan، مبني على Quranic Arabic Corpus) · متراجع مع MASAQ';
 const sec = name => { if (!sections[name]) throw new Error('missing matn section ' + name); return sections[name].trim(); };
 // bit = which flag marks a target word for the exercise / colouring. null → data not available yet.
 const LESSONS = [
   { id: 'kalam', title: 'الاسم والفعل والحرف', bab: 'باب الكلام', flag: 'verb', target: 'الفعل', prompt: 'دوس على الفعل في الآية دي' },
   { id: 'i3rab', title: 'الإعراب', bab: 'باب الإعراب', flag: 'gen', target: 'اسم مجرور', prompt: 'دوس على كلمة فيها اسم مجرور' },
   { id: 'af3al', title: 'الأفعال', bab: 'باب الأَفعال', flag: 'impf', target: 'الفعل المضارع', prompt: 'دوس على الفعل المضارع' },
-  { id: 'fa3il', title: 'الفاعل', bab: 'باب الفاعل', flag: 'subj', target: 'الفاعل', prompt: 'دوس على الكلمة اللي فيها الفاعل', scope: 'الفاعل المضمر بس (الضمير المتصل بالفعل)، زي «ضربوا» و«ضربت» في المتن. الفاعل الظاهر (اسم بعد الفعل): البيانات مش متاحة لسه.' },
+  { id: 'fa3il', title: 'الفاعل', bab: 'باب الفاعل', flag: 'subj', target: 'الفاعل', prompt: 'دوس على الكلمة اللي فيها الفاعل', scope: 'الفاعل المضمر (الضمير المتصل بالفعل) من وسوم Quranic Arabic Corpus، والفاعل الظاهر (اسم بعد الفعل) من The Quranic Treebank بعد مراجعته مع MASAQ.', syn: true },
   { id: 'naib', title: 'نائب الفاعل', bab: 'باب المفعول الذي لم يسم فاعله', flag: 'pass', target: 'الفعل المبني للمجهول', prompt: 'دوس على الفعل المبني للمجهول' },
-  { id: 'mubtada', title: 'المبتدأ والخبر', bab: 'باب المبتدإ والخبر', flag: null },
+  { id: 'mubtada', title: 'المبتدأ والخبر', bab: 'باب المبتدإ والخبر', flag: 'mubtada', target: 'المبتدأ', prompt: 'دوس على المبتدأ', syn: true },
   { id: 'kaan', title: 'كان وأخواتها', bab: 'باب العوامل الداخلة على المبتدإ والخبر', flag: 'kaan', target: '«كان» أو أخت من أخواتها', prompt: 'دوس على «كان» أو أختها' },
   { id: 'inna', title: 'إن وأخواتها', bab: 'باب العوامل الداخلة على المبتدإ والخبر', flag: 'inna', target: '«إنّ» أو أخت من أخواتها', prompt: 'دوس على «إنّ» أو أختها' },
-  { id: 'zanna', title: 'ظننت وأخواتها', bab: 'باب ظننت وأخواتها', flag: null },
+  { id: 'zanna', title: 'ظننت وأخواتها', bab: 'باب ظننت وأخواتها', flag: 'zanna', target: '«ظنّ» أو أخت من أخواتها', prompt: 'دوس على الفعل اللي من «ظننت وأخواتها»', syn: true },
   { id: 'na3t', title: 'النعت', bab: 'باب النعت', flag: 'adj', target: 'الصفة', prompt: 'دوس على الصفة (النعت)' },
   { id: 'atf', title: 'العطف', bab: 'باب العطف', flag: 'conj', target: 'حرف العطف', prompt: 'دوس على الكلمة اللي فيها حرف عطف' },
-  { id: 'tawkid', title: 'التوكيد', bab: 'باب التوكيد', flag: null },
-  { id: 'badal', title: 'البدل', bab: 'باب البدل', flag: null },
-  { id: 'maf3ul', title: 'المفعول به', bab: 'باب المفعول به', flag: 'obj', target: 'المفعول به', prompt: 'دوس على الكلمة اللي فيها مفعول به', scope: 'المفعول به الضمير المتصل بالفعل بس. المفعول به الظاهر (اسم منصوب): البيانات مش متاحة لسه.' },
-  { id: 'masdar', title: 'المصدر (المفعول المطلق)', bab: 'باب المصدر', flag: null },
+  { id: 'tawkid', title: 'التوكيد', bab: 'باب التوكيد', flag: 'tawkid', target: 'التوكيد (نفس، عين، كل، أجمع)', prompt: 'دوس على كلمة التوكيد', syn: true },
+  { id: 'badal', title: 'البدل', bab: 'باب البدل', flag: 'badal', target: 'البدل', prompt: 'دوس على البدل', syn: true },
+  { id: 'maf3ul', title: 'المفعول به', bab: 'باب المفعول به', flag: 'obj', target: 'المفعول به', prompt: 'دوس على الكلمة اللي فيها مفعول به', scope: 'المفعول به الضمير المتصل بالفعل من وسوم Quranic Arabic Corpus، والمفعول به الظاهر (اسم منصوب) من The Quranic Treebank بعد مراجعته مع MASAQ.', syn: true },
+  { id: 'masdar', title: 'المصدر (المفعول المطلق)', bab: 'باب المصدر', flag: 'masdar', target: 'المفعول المطلق', prompt: 'دوس على المفعول المطلق', syn: true },
   { id: 'zarf', title: 'ظرف الزمان وظرف المكان', bab: 'باب ظرف الزمان وظرف المكان', flag: 'zarf', target: 'الظرف', prompt: 'دوس على ظرف الزمان أو المكان' },
-  { id: 'hal', title: 'الحال', bab: 'باب الحال', flag: null },
-  { id: 'tamyiz', title: 'التمييز', bab: 'باب التمييز', flag: null },
+  { id: 'hal', title: 'الحال', bab: 'باب الحال', flag: 'hal', target: 'الحال', prompt: 'دوس على الحال', syn: true },
+  { id: 'tamyiz', title: 'التمييز', bab: 'باب التمييز', flag: 'tamyiz', target: 'التمييز', prompt: 'دوس على التمييز', syn: true },
   { id: 'istithna', title: 'الاستثناء', bab: 'باب الاستثناء', flag: 'exp', target: 'أداة الاستثناء', prompt: 'دوس على أداة الاستثناء' },
-  { id: 'la', title: 'لا النافية للجنس', bab: 'باب لا', flag: null },
+  { id: 'la', title: 'لا النافية للجنس', bab: 'باب لا', flag: 'la', target: '«لا» النافية للجنس', prompt: 'دوس على «لا» النافية للجنس', syn: true },
   { id: 'munada', title: 'المنادى', bab: 'باب المنادى', flag: 'voc', target: 'حرف النداء', prompt: 'دوس على الكلمة اللي فيها حرف النداء' },
-  { id: 'ajlih', title: 'المفعول لأجله', bab: 'باب المفعول لأجله', flag: null },
-  { id: 'ma3ah', title: 'المفعول معه', bab: 'باب المفعول معه', flag: null },
+  { id: 'ajlih', title: 'المفعول لأجله', bab: 'باب المفعول لأجله', flag: 'ajlih', target: 'المفعول لأجله', prompt: 'دوس على المفعول لأجله', syn: true },
+  { id: 'ma3ah', title: 'المفعول معه', bab: 'باب المفعول معه', flag: 'ma3ah', target: 'المفعول معه', prompt: 'دوس على المفعول معه', syn: true },
   { id: 'makhfud', title: 'مخفوضات الأسماء', bab: 'باب مخفوضات الأسماء', flag: 'jarr', target: 'الجار والمجرور', prompt: 'دوس على الجار والمجرور' },
 ];
 const FLAG_ORDER = [...new Set(LESSONS.map(l => l.flag).filter(Boolean))];
@@ -206,6 +219,8 @@ const labels = [], labelIdx = new Map();
 const combos = [], comboIdx = new Map();
 const surahs = {};
 const counts = Object.fromEntries(FLAG_ORDER.map(k => [k, 0]));
+const ambCounts = Object.fromEntries(FLAG_ORDER.map(k => [k, 0]));
+if (FLAG_ORDER.length > 30) throw new Error('too many flags for 32-bit masks');
 for (let s = 1; s <= 114; s++) {
   const arr = [];
   for (let a = 1; ayahLen.has(`${s}:${a}`); a++) {
@@ -213,12 +228,23 @@ for (let s = 1; s <= 114; s++) {
     const n = ayahLen.get(`${s}:${a}`);
     const row = [];
     for (let w = 1; w <= n; w++) {
-      const { label, f, amb } = analyse(words.get(`${s}:${a}:${w}`) || []);
+      const r = analyse(words.get(`${s}:${a}:${w}`) || []);
+      const { f, amb } = r;
+      let label = r.label;
+      const ambF = new Set();
+      for (const o of ov.get(`${s}:${a}:${w}`) || []) {
+        if (f[o.flag] && (o.flag === 'subj' || o.flag === 'obj')) { if (o.st === 0) label += ' · ' + o.term; continue; } // already a pronoun target from QAC
+        if (o.st === 2) { ambF.add(o.flag); continue; }                                // MASAQ-only: never a 'wrong' answer
+        label += ' · ' + o.term + (o.st === 1 ? ' (' + AMB_NOTE + ')' : '');
+        f[o.flag] = true; if (o.st === 1) ambF.add(o.flag);
+      }
       if (!labelIdx.has(label)) { labelIdx.set(label, labels.length); labels.push(label); }
       let bits = 0;
-      FLAG_ORDER.forEach((k, i) => { if (f[k]) { bits |= (1 << i); counts[k]++; } });
-      const ck = `${labelIdx.get(label)}|${bits}|${amb ? 1 : 0}`;
-      if (!comboIdx.has(ck)) { comboIdx.set(ck, combos.length); combos.push(amb ? [labelIdx.get(label), bits, 1] : [labelIdx.get(label), bits]); }
+      let ambBits = 0;
+      FLAG_ORDER.forEach((k, i) => { if (f[k] && !ambF.has(k)) { bits |= (1 << i); counts[k]++; } if (ambF.has(k)) { ambBits |= (1 << i); ambCounts[k]++; if (f[k]) bits |= (1 << i); } });
+      const ck = `${labelIdx.get(label)}|${bits}|${amb ? 1 : 0}|${ambBits}`;
+      // combo = [label, bits, amb(1 = whole word «فيه أوجه تانية»), ambBits (per-lesson «فيه أوجه تانية»)]
+      if (!comboIdx.has(ck)) { comboIdx.set(ck, combos.length); combos.push(ambBits ? [labelIdx.get(label), bits, amb ? 1 : 0, ambBits] : amb ? [labelIdx.get(label), bits, 1] : [labelIdx.get(label), bits]); }
       row.push(comboIdx.get(ck));
     }
     arr.push(row);
@@ -228,7 +254,7 @@ for (let s = 1; s <= 114; s++) {
 
 const out = {
   meta: {
-    version: 1,
+    version: 2,
     built: new Date().toISOString().slice(0, 10),
     source: 'Quranic Arabic Corpus',
     sourceUrl: 'http://corpus.quran.com',
@@ -239,6 +265,14 @@ const out = {
     license: 'GNU GPL (Quranic Arabic Corpus) — النص القرآني نفسه من التطبيق، مش من الملف ده.',
     method: 'كل وصف اتجمّع آليًا من وسوم المدونة الصرفية (Quranic Arabic Corpus) عن طريق جدول مصطلحات ثابت مأخوذ من صفحات المدونة نفسها. مفيش جملة إعراب مكتوبة بإيد حد أو بالذكاء الاصطناعي.',
     roleRule: 'أول ضمير متصل بعد الفعل يبقى فاعل (أو نائب فاعل لو الفعل مبني للمجهول، أو اسم «كان») لو شكله من ضمائر الرفع (و، ا، ت، ن النسوة، ي المخاطبة، «نا» مع الماضي للمتكلمين) وكان شخصه وعدده ونوعه زي الفعل. غير كده يبقى مفعول به. أي حالة مش واضحة: «فيه أوجه تانية» وما تدخلش الاختبار.',
+    syntax: {
+      source: 'The Quranic Treebank', author: 'NoorBayan، مبني على Quranic Arabic Corpus (د. Kais Dukes)', url: 'https://github.com/NoorBayan/Quranic', license: 'MIT',
+      via: 'Quranpedia dumps (مركز أصول)', viaUrl: 'https://api.quranpedia.net/dumps', viaVersion: OV.meta.quranpedia.license_version,
+      check: OV.meta.masaq, akbari: OV.meta.akbari,
+      method: 'الدور النحوي (مبتدأ، حال، تمييز، بدل…) منقول من وسم الكلمة في The Quranic Treebank زي ما هو. الكلمة بتدخل التمرين بس لو MASAQ (إعراب مستقل راجعه متخصصين) قال نفس الدور، ولو العكبري في «التبيان» ما ذكرش فيها أكتر من وجه. غير كده: «فيه أوجه تانية» وما تدخلش التمرين.',
+      line: SYN_SRC,
+      terms: [...new Set(Object.values(OV.flags).map(d => d.term))],
+    },
     excludedAyahs: EXCLUDED,
     excludedNote: 'الآيات دي تقسيم كلماتها في المدونة مختلف عن صفحة المصحف المدني، فبياناتها مش متاحة لسه.',
     flags: FLAG_ORDER,
@@ -250,7 +284,8 @@ const out = {
       note: 'النص منقول بالحرف من النسخة دي (حتى لو فيها غلطات نسخ صغيرة)، ومفيش شرح مكتوب من عندنا.',
     },
   },
-  lessons: LESSONS.map((l, i) => ({ id: l.id, n: i + 1, title: l.title, bab: l.bab, matn: sec(l.bab), flag: l.flag, target: l.target || null, prompt: l.prompt || null, scope: l.scope || null })),
+  lessons: LESSONS.map((l, i) => ({ id: l.id, n: i + 1, title: l.title, bab: l.bab, matn: sec(l.bab), flag: l.flag, target: l.target || null, prompt: l.prompt || null, scope: l.scope || null,
+    source: l.syn ? SYN_SRC : null, quizable: l.flag ? counts[l.flag] > 0 : false })),
   labels,
   combos,
   surahs,
@@ -259,3 +294,4 @@ fs.writeFileSync(OUT, JSON.stringify(out));
 console.log('wrote', path.relative(ROOT, OUT), fs.statSync(OUT).size, 'bytes; labels', labels.length, 'combos', combos.length);
 console.log('roles', JSON.stringify(stats));
 console.log('flag counts', JSON.stringify(counts));
+console.log('amb counts', JSON.stringify(ambCounts));

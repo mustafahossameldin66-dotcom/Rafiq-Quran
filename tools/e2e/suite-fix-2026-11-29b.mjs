@@ -1,4 +1,4 @@
-// 29 نوفمبر (بعد تجربة مصطفى على الموبايل): فراغات المصحف، الخروج من وضع التركيز، والوصول للتسميع بالصوت من المصحف.
+// 29 نوفمبر (بعد تجربة على الموبايل): فراغات المصحف، الخروج من وضع التركيز، والوصول للتسميع بالصوت من المصحف.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, freshPage, finishOnboarding, goto } from './lib.mjs';
@@ -35,6 +35,8 @@ async function qpcPage(browser, url, { width, height }) {
   return page;
 }
 
+// تحت ضغط الجهاز الضبط بيخلص بعد فريم أو اتنين: نقيس لحد ما الأرقام تثبت (حد أقصى 3 ثواني) بدل توقيت ثابت
+async function stableStats(page) { let prev = null; for (let i = 0; i < 15; i++) { const s = await lineStats(page); if (prev && s.fit === prev.fit && s.maxGapEm === prev.maxGapEm && s.qpc === prev.qpc) return s; prev = s; await page.waitForTimeout(200); } return prev; }
 const lineStats = page => page.evaluate(() => {
   const wrap = document.querySelector('#mushafVerses .mushaf-page-lines');
   const lines = [...document.querySelectorAll('#mushafVerses .mushaf-line-ayah[data-line]')];
@@ -60,7 +62,7 @@ async function openPage(page, n, { qpc }) {
   await page.evaluate(p => window.RAFIQ_MUSHAF.goToPage(p), n);
   if (qpc) await page.waitForFunction(p => document.querySelector('#mushafVerses .mushaf-page-lines.is-qpc-v2.is-fitted') && window.RAFIQ_MUSHAF.currentPage().page === p, n, { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(500);
-  return lineStats(page);
+  return stableStats(page);
 }
 
 export async function run({ browser, url, check }) {
@@ -75,20 +77,20 @@ export async function run({ browser, url, check }) {
     }
     // تغيير العرض (لف الموبايل) → الحساب يتعاد (بيتختبر هنا بالخطوط الحقيقية، وتحت دايمًا بالنص الاحتياطي)
     if (REAL_FONTS) {
-    const before = (await lineStats(page)).fit;
+    const before = (await stableStats(page)).fit;
     await page.setViewportSize({ width: w + 300, height: h });
     await page.waitForTimeout(600);
-    const wide = await lineStats(page);
+    const wide = await stableStats(page);
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(600);
-    const back = await lineStats(page);
+    const back = await stableStats(page);
     check(`${w}px: wider screen → bigger fitted font, back → same size again, still one row per line`, wide.fit > before && Math.abs(back.fit - before) < 0.6 && wide.multiRow === 0 && back.multiRow === 0, JSON.stringify({ before, wide, back }));
     }
     // حجم خط أصغر من العرض: الصفحة تضيق بدل ما المسافات تتفرد
     await page.evaluate(() => { const sl = document.getElementById('fontSizeSlider'); sl.value = '16'; sl.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.waitForTimeout(500);
     const small = await page.evaluate(() => { const wrap = document.querySelector('#mushafVerses .mushaf-page-lines'); return { fit: Number(wrap.dataset.fitSize), maxW: wrap.style.maxWidth, box: wrap.parentElement.clientWidth }; });
-    const smallStats = await lineStats(page);
+    const smallStats = await stableStats(page);
     check(`${w}px: user font 16px → lines keep 16px or less and gaps stay small`, small.fit <= 16 && smallStats.multiRow === 0 && smallStats.maxGapEm < 1.2, JSON.stringify({ small, smallStats }));
     await page.evaluate(() => { const sl = document.getElementById('fontSizeSlider'); sl.value = '25'; sl.dispatchEvent(new Event('input', { bubbles: true })); });
     check(`${w}px: no JS errors`, page.jsErrors.length === 0, page.jsErrors.join(' | '));
@@ -105,13 +107,13 @@ export async function run({ browser, url, check }) {
       check(`Unicode fallback page ${n} at 390px: one row per Madani line, no overflow, font below 25px, gaps < 1.3em (was up to 1.8em)`, !s.qpc && s.fitted && s.fit < 25 && s.multiRow === 0 && s.overflow === 0 && s.maxGapEm < 1.3, JSON.stringify(s));
     }
     {
-      const before = (await lineStats(page)).fit;
+      const before = (await stableStats(page)).fit;
       await page.setViewportSize({ width: 700, height: 844 });
       await page.waitForTimeout(700);
-      const wide = await lineStats(page);
+      const wide = await stableStats(page);
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(700);
-      const back = await lineStats(page);
+      const back = await stableStats(page);
       check('Fallback: wider screen → bigger fitted font, back → same size again, one row per line', wide.fit > before && Math.abs(back.fit - before) < 0.6 && wide.multiRow === 0 && back.multiRow === 0, JSON.stringify({ before, wide, back }));
     }
 

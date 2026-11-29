@@ -85,7 +85,7 @@
               <strong style="color:#d1e5db">${label}</strong>
             </div>
             <small style="color:#8aaa98;display:block;margin-bottom:10px">لم تُحدد فاصلة بعد</small>
-            <button class="btn" type="button" onclick="window.RAFIQ_APP?.go('quran')" style="font-size:0.8rem;padding:4px 10px">فتح المصحف للتعيين</button>
+            <button class="btn" type="button" data-bm-go="quran" style="font-size:0.8rem;padding:4px 10px">فتح المصحف للتعيين</button>
           </div>
         `;
       }
@@ -95,14 +95,14 @@
             <span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#f7edcf">
               <span>${icon}</span> ${label}
             </span>
-            <small style="color:#8aaa98;font-size:0.75rem">${new Date(data.date).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric',month:'short'})}</small>
+            <small style="color:#8aaa98;font-size:0.75rem">${esc(new Date(data.date).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric',month:'short'}))}</small>
           </div>
           <div style="font-family:var(--font-quran);font-size:1.15rem;color:#e5c977;margin:6px 0">
-            ${esc(data.surahName)} · الآية ${data.ayah}
+            ${esc(data.surahName)} · الآية ${Number(data.ayah) || ''}
           </div>
           <div style="display:flex;gap:8px;margin-top:10px">
-            <button class="btn primary" type="button" style="font-size:0.8rem;padding:4px 12px" onclick="window.RAFIQ_BOOKMARKS?.jump('${type}')">استئناف القراءة ←</button>
-            <button class="text-btn" type="button" style="font-size:0.78rem;color:#8aaa98" onclick="window.RAFIQ_BOOKMARKS?.remove('${type}')">إزالة</button>
+            <button class="btn primary" type="button" style="font-size:0.8rem;padding:4px 12px" data-bm-jump="${esc(type)}">استئناف القراءة ←</button>
+            <button class="text-btn" type="button" style="font-size:0.78rem;color:#8aaa98" data-bm-remove="${esc(type)}">إزالة</button>
           </div>
         </div>
       `;
@@ -271,3 +271,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+/* 29/11 CSP: مفيش onclick جوه HTML — الأزرار بتتربط هنا */
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-bm-go],[data-bm-jump],[data-bm-remove]'); if (!b) return;
+  if (b.dataset.bmGo) window.RAFIQ_APP?.go(b.dataset.bmGo);
+  else if (b.dataset.bmJump) window.RAFIQ_BOOKMARKS?.jump(b.dataset.bmJump);
+  else window.RAFIQ_BOOKMARKS?.remove(b.dataset.bmRemove);
+});

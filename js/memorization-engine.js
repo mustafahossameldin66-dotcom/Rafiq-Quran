@@ -1859,7 +1859,7 @@
       });
     };
     renderAyahControls();
-    // المرحلة 9: «سمّع وسجّل» + التسميع التلقائي (js/tasmee.js). الغلطات بتدخل في نفس العداد والكلمات الحمرا.
+    // المرحلة 9: «سمّع وسجّل» بس (js/tasmee.js؛ التسميع الآلي 9ب اتشال 29 نوفمبر). الغلطات بتدخل في نفس العداد والكلمات الحمرا.
     window.RAFIQ_TASMEE?.attach(modal.querySelector('.mem-recite-card'), { range: item, onMistakes: d => bumpMistakes(d), onChange: renderAyahControls });
 
     const text = modal.querySelector('#reciteText');

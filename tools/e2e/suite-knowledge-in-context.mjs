@@ -17,16 +17,20 @@ const MOCK = () => {
 export async function run({ browser, url, check }) {
   const K = p => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/knowledge', p), 'utf8'));
   const idx = K('index.json');
-  const mut = K('mutashabihat.json').items;
+  const mut = Object.assign({}, ...idx.files.mutShards.map(f => K(f.file).items));
   const taj = K('tajweed.json');
-  const qz = K('quizzes.json');
+  const qz = { questions: Object.values(idx.files.quizzes).flatMap(f => K(f.file).questions) };
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  check('Build: 140 ضوابط (v1 38 + v2 102) indexed on 512 ayahs; index.json small (<40 KB) and precached', Object.keys(mut).length === 140 && idx.counts.ayahs === 512 && fs.statSync(path.join(ROOT, 'data/knowledge/index.json')).size < 40000 && sw.includes("'./data/knowledge/index.json'"), JSON.stringify(idx.counts));
+  const shardMax = Math.max(...idx.files.mutShards.map(f => f.bytes));
+  check('Build v3: ≥2000 ضوابط (v1 38 + v3 incl. v2) indexed on ≥2000 ayahs; split in small lazy files (<700 KB each); index.json precached (<320 KB, ~60 KB gzip)', Object.keys(mut).length >= 2000 && idx.counts.ayahs >= 2000 && shardMax < 700000 && fs.statSync(path.join(ROOT, 'data/knowledge/index.json')).size < 320000 && sw.includes("'./data/knowledge/index.json'") && Object.keys(mut).every(id => idx.files.mutShards[idx.shard[id]]), JSON.stringify(idx.counts) + ' shardMax=' + shardMax);
+  const refOnly = Object.values(mut).filter(i => i.refOnly);
+  check('OCR/modern-book items are page references only: «انظر: …» line, no quoted text, title from the mushaf text (no OCR)', refOnly.length >= 200 && refOnly.every(i => i.see && (i.sources || []).every(x => !x.quote && !x.verses && !x.note) && !i.mnemonic && !i.note) && !Object.values(mut).some(i => /أيام ا معدود/.test(i.title)), String(refOnly.length));
+  check('v3 review flags → «قيد المراجعة»', Object.values(mut).filter(i => i.verifyFlags?.length).every(i => i.review) && Object.values(mut).filter(i => i.review).length >= 250);
   check('Flags kept: 8+ «غير منسوب لمؤلف», Facebook items carry «منقول عن» source + review flag', Object.values(mut).filter(i => i.unsourced).length >= 8 && Object.values(mut).filter(i => i.via?.length).every(i => i.review));
-  const raw = fs.readFileSync(path.join(ROOT, 'data/knowledge/mutashabihat.json'), 'utf8') + fs.readFileSync(path.join(ROOT, 'data/knowledge/quizzes.json'), 'utf8');
-  check('Paid book «وعلامات»: its page-image posts are never shown as a source; free text mnemonic attributed to the author stays as «منقول عن»', !raw.includes('927566952862579') && !raw.includes('1287146926904578') && !raw.includes('كتاب «وعلامات»') && !!mut['fb-taba-nisa'] && mut['fb-taba-nisa'].via?.length === 1);
+  const raw = idx.files.mutShards.map(f => fs.readFileSync(path.join(ROOT, 'data/knowledge', f.file), 'utf8')).join('') + Object.values(idx.files.quizzes).map(f => fs.readFileSync(path.join(ROOT, 'data/knowledge', f.file), 'utf8')).join('');
+  check('Paid book «وعلامات»: page-image posts never shown; fb-taba-nisa hidden until its وعلامات question is resolved (and its quiz questions too)', !raw.includes('927566952862579') && !raw.includes('1287146926904578') && !Object.values(mut).some(i => (i.sources || []).some(x => String(x.name || '').startsWith('كتاب «وعلامات»'))) && !mut['fb-taba-nisa'] && !qz.questions.some(q => q.ref?.item === 'fb-taba-nisa') && !Object.values(idx.mut).flat().some(e => e[0] === 'fb-taba-nisa') && Object.values(mut).some(i => (i.sources || []).some(x => /منقول عن د\. سعيد حمزة/.test(x.name || ''))));
   check('No السلسبيل OCR text shipped', !JSON.stringify(taj).includes('السلسبيل') && !('salsabil' in taj.ra));
-  check('Quizzes: v1 264 + v2 800, every question has a source and one of the 6 groups', qz.questions.length === 1064 && qz.questions.every(q => q.source && ['complete_ayah', 'which_surah', 'true_false', 'complete_verse', 'ruling', 'decode'].includes(q.group)));
+  check('Quizzes: v1 264 + v2 800 + v3 637 (minus hidden), every question has a source and one of the 6 groups', qz.questions.length >= 1650 && qz.questions.every(q => q.source && ['complete_ayah', 'which_surah', 'true_false', 'complete_verse', 'ruling', 'decode'].includes(q.group)));
   check('Auto-classified madd_type questions carry «قيد المراجعة»', qz.questions.filter(q => q.type === 'madd_type').every(q => q.review));
   const wu = K('warsh-usul.json');
   const wuPath = path.join(ROOT, '..', 'content-research', 'warsh-usul-v2.json');
@@ -87,7 +91,8 @@ export async function run({ browser, url, check }) {
   await page.evaluate(() => window.openAyahStudy(2, 7));
   await page.waitForSelector('#ayahStudyInner', { timeout: 6000 });
   await page.evaluate(() => document.querySelector('#study-tab-tajweed').click());
-  await page.waitForSelector('#ayahStudyInner .rk-study', { timeout: 10000 });
+  await page.waitForSelector('#ayahStudyInner .rk-study .rk-taj-row', { timeout: 10000, state: 'attached' });
+  await page.waitForTimeout(400); await page.waitForSelector('#ayahStudyInner .rk-study .rk-taj-row', { timeout: 5000, state: 'attached' });  // لو التبويب اترسم تاني
   const st = await page.evaluate(() => { const w = document.querySelector('#ayahStudyInner .rk-study'); return { open: w.querySelector('details').open, rows: [...w.querySelectorAll('.rk-taj-row b')].map(b => b.textContent), listen: w.querySelectorAll('[data-rk-rule]').length, verse: w.querySelector('.rk-verse-line')?.textContent || '' }; });
   check('دراسة الآية › التجويد (2:7): collapsed list of the sourced rules in the ayah with the تحفة verse and «اسمع الحكم»', !st.open && st.rows.length >= 2 && st.listen === st.rows.length && st.verse.includes('…') && st.rows.some(r => /إدغام|الإدغام/.test(r)), JSON.stringify(st));
   await page.evaluate(() => [...document.querySelectorAll('#ayahStudyInner .rk-study [data-rk-rule]')].find(b => /idgham-ghunna/.test(b.dataset.rkRule) || /اسمع/.test(b.textContent)).click());
@@ -147,7 +152,7 @@ export async function run({ browser, url, check }) {
   await page.waitForSelector('#rkSheet [data-rk-qg]', { timeout: 6000 });
   const groups = await page.evaluate(() => [...document.querySelectorAll('#rkSheet [data-rk-qg]')].map(b => b.dataset.rkQg));
   await page.evaluate(() => document.querySelector('#rkSheet [data-rk-qg="which_surah"]').click());
-  await page.waitForTimeout(200);
+  await page.waitForSelector('#rkSheet .rk-q', { timeout: 10000 });
   let answered = 0, srcShown = 0;
   for (let k = 0; k < 10; k++) {
     const r = await page.evaluate(() => {
@@ -172,10 +177,71 @@ export async function run({ browser, url, check }) {
   await page.waitForTimeout(900);
   const nd = await page.evaluate(() => { const el = document.querySelector('[data-today-step="new"] .rk-page-dawabit'); return el ? { hidden: el.hidden, open: el.querySelector('details')?.open, rows: el.querySelectorAll('.rk-lib-row').length, sum: el.querySelector('summary')?.textContent } : null; });
   check('«النهارده» new-hifz step (النساء 56–58) shows collapsed «📌 ضوابط الصفحة دي»', nd && !nd.hidden && nd.open === false && nd.rows >= 1 && /ضوابط الصفحة دي/.test(nd.sum), JSON.stringify(nd));
-  await page.evaluate(() => { window.RAFIQ_MEM.setPlanPreset({ unit: 'ayahs', amount: 3, startSurah: 114, startAyah: 1 }); });
+  await page.evaluate(() => { window.RAFIQ_MEM.setPlanPreset({ unit: 'ayahs', amount: 3, startSurah: 111, startAyah: 1 }); });
   await goto(page, 'quran'); await goto(page, 'home');
   await page.waitForTimeout(700);
   const nd2 = await page.evaluate(() => { const el = document.querySelector('[data-today-step="new"] .rk-page-dawabit'); return el ? el.hidden : 'none'; });
-  check('…and shows nothing when the page has no ضابط (الناس)', nd2 === true || nd2 === 'none', String(nd2));
+  check('…and shows nothing when the page has no ضابط (المسد)', nd2 === true || nd2 === 'none', String(nd2));
+
+  // v3: بند إحالة بس (الإسكافي، OCR) → «انظر: …» + «قيد المراجعة»، من غير نص منقول
+  await page.evaluate(() => window.RAFIQ_KNOW.openItems(['isk-001'], { cur: '2:35' }));
+  await page.waitForSelector('#rkSheet .rk-item', { timeout: 8000 });
+  const ro = await page.evaluate(() => { const s = document.getElementById('rkSheet'); return { see: s.querySelector('.rk-see')?.textContent || '', review: !!s.querySelector('.rk-review'), quote: !!s.querySelector('.rk-quote'), pos: s.querySelectorAll('.rk-pos').length }; });
+  check('Reference-only item (درة التنزيل, OCR): shows «انظر: …، ص n» + «قيد المراجعة», positions, and no quoted text', /^انظر: درة التنزيل/.test(ro.see) && /ص \d+/.test(ro.see) && ro.review && !ro.quote && ro.pos >= 2, JSON.stringify(ro));
+  await page.evaluate(() => window.RAFIQ_KNOW.closeSheet());
+  // المكتبة: البحث بكتابة عادية بيلاقي النص العثماني
+  await page.evaluate(() => window.RAFIQ_KNOW.openLibrary());
+  await page.waitForSelector('#rkSheet .rk-search', { timeout: 8000 });
+  await page.fill('#rkSheet .rk-search', 'خالدين فيها ابدا');
+  const lib3 = await page.evaluate(() => { const r = [...document.querySelectorAll("#rkSheet .rk-lib-row")]; return { all: r.length, shown: r.filter(b => !b.hidden).length }; });
+  check('Library lists all ضوابط and plain typing («خالدين فيها ابدا») finds Uthmani titles', lib3.all >= 900 && lib3.shown >= 1 && lib3.shown < 60, JSON.stringify(lib3));
+  await page.evaluate(() => window.RAFIQ_KNOW.closeSheet());
+
+  // القراءة المريحة: زرار الرجوع يرجّع للمصحف ومايقفلش التطبيق
+  await goto(page, 'quran');
+  const opened = await page.evaluate(() => window.RAFIQ_COMFORT.open({ s: 2, a: 5 }));
+  await page.waitForTimeout(500);
+  await page.goBack().catch(() => {}); await page.waitForTimeout(900);
+  const cr = await page.evaluate(() => ({ inApp: !!window.RAFIQ_MEM, hidden: document.getElementById('comfortReader')?.hidden, view: document.body.dataset.view }));
+  check('Comfort reader: phone/browser back returns to the mushaf (app stays open)', opened !== false && cr.inApp && cr.hidden === true && cr.view === 'quran', JSON.stringify(cr));
+  // الاختبار للقرآن كله + اختيار سورة/جزء (29/11: المحتوى للتطبيق العام، مش سور معيّنة)
+  const qsAll = qz.questions;
+  const surahsWithQ = new Set(qsAll.filter(q => q.s).map(q => q.s));
+  const juzWithQ = new Set(qsAll.filter(q => q.j).map(q => q.j));
+  check('Quizzes cover the whole Quran: every one of 114 surahs and 30 juz has questions; «اكتب الآيات اللي بتبدأ/بتنتهي» + «أكمل الآية والآيتين» in ≥90 surahs', surahsWithQ.size === 114 && juzWithQ.size === 30 && new Set(qsAll.filter(q => ['starts_with_list', 'ends_with_list', 'complete_plus_two'].includes(q.type)).map(q => q.s)).size >= 90, `${surahsWithQ.size} surahs / ${juzWithQ.size} juz`);
+  const rulesAll = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/tajweed/rules.json'), 'utf8')).rules;
+  check('Tajweed examples spread over the whole mushaf (one per quarter of the pages), not a fixed list of surahs', rulesAll.filter(r => r.examples.length === 4).every(r => [0, 1, 2, 3].every(q => r.examples.some(e => Math.min(3, Math.floor((e.page - 1) / 151)) === q))), '');
+  await page.evaluate(() => window.RAFIQ_KNOW.openQuiz('mut'));
+  await page.waitForSelector('#rkSheet .rk-scope-select', { timeout: 8000 });
+  await page.selectOption('#rkSheet .rk-scope-select', 's19');
+  await page.waitForTimeout(400);
+  await page.evaluate(() => document.querySelector('#rkSheet [data-rk-qg="*"]')?.click());
+  await page.waitForSelector('#rkSheet .rk-q', { timeout: 8000 });
+  const qsc = await page.evaluate(() => ({ kick: document.querySelector('#rkSheet .rk-kicker, #rkSheet .rk-kick')?.textContent || document.getElementById('rkSheet').textContent.slice(0, 200), n: document.querySelector('#rkSheet .rk-kick2')?.textContent || '' }));
+  // تأكد من إن كل سؤال في الجلسة من مريم: نعدّي على الأسئلة بإظهار الإجابة
+  let fromScope = 0, seen = 0;
+  for (let k = 0; k < 10; k++) {
+    const st = await page.evaluate(() => { const b = document.getElementById('rkSheet'); if (!b.querySelector('.rk-q')) return null; const ch = b.querySelector('.rk-choice'); if (ch) ch.click(); else b.querySelector('[data-rk-reveal]')?.click(); const refs = [...b.querySelectorAll('.rk-answer .rk-pos')].map(x => x.dataset.rkGo); const nx = b.querySelector('[data-rk-next]:not([hidden])') || b.querySelector('[data-self="1"]'); return { refs, nx: !!nx }; });
+    if (!st) break; seen++;
+    if (!st.refs.length || st.refs.some(r => r.startsWith('19:'))) fromScope++;
+    await page.evaluate(() => { const b = document.getElementById('rkSheet'); (b.querySelector('[data-rk-next]:not([hidden])') || b.querySelector('[data-self="1"]'))?.click(); });
+    await page.waitForTimeout(120);
+  }
+  check('Quiz scope «مريم»: session label shows the surah and every question is about مريم (its positions include مريم)', /مريم/.test(qsc.kick) && seen >= 3 && fromScope === seen, JSON.stringify({ kick: qsc.kick.slice(0, 80), seen, fromScope }));
+  await page.evaluate(() => window.RAFIQ_KNOW.closeSheet());
+  // ملاحظات الربط من دروس أ. أمل ثابت (29/11): في سياق الآية، نفس العلامة، المصدر + لينك الدرس، الـ low متخبّية
+  const NSRC = path.join(ROOT, '../content-research/amal-thabet-notes-v1.json');  // ملف البحث مش في المستودع — لو مش موجود بنتأكد من المشحون بس
+  const notesSrc = fs.existsSync(NSRC) ? JSON.parse(fs.readFileSync(NSRC, 'utf8')).notes : [{ id: '__none__', confidence: 'low' }];
+  const notesShip = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/knowledge/notes-amal.json'), 'utf8')).notes;
+  const lowIds = notesSrc.filter(n => n.confidence === 'low').map(n => n.id);
+  check('Amal Thabet notes shipped: every non-low note (≥270), no low-clarity note, each has «من دروس أ. أمل ثابت» + lesson link, no user name', Object.keys(notesShip).length >= 270 && lowIds.length > 0 && lowIds.every(id => !notesShip[id]) && Object.values(notesShip).every(n => n.source === 'من دروس أ. أمل ثابت' && /^https:\/\/(www\.)?youtube\.com\//.test(n.lesson || '')) && !/مصطفى/.test(JSON.stringify(notesShip)), JSON.stringify({ n: Object.keys(notesShip).length, low: lowIds.length }));
+  await page.evaluate(() => window.RAFIQ_KNOW.openAyah(2, 84));
+  await page.waitForSelector('#rkSheet .rk-note-item', { timeout: 8000, state: 'attached' });  // مقفولة جوه details لما فيه ضوابط كمان
+  const nt = await page.evaluate(() => { const b = document.getElementById('rkSheet'); const it = b.querySelector('.rk-note-item'); return { fold: b.querySelector('.rk-notes-fold summary')?.textContent || '', idea: it.querySelector('.rk-rule')?.textContent || '', link: it.querySelector('.rk-note-src a')?.getAttribute('href') || '', tgt: it.querySelector('.rk-note-src a')?.target, txt: it.querySelector('.rk-note-src')?.textContent || '' }; });
+  check('Ayah 2:84 sheet: «🔗 ربط من دروس أ. أمل ثابت» with the note, source line + lesson link in a new tab', /أمل ثابت/.test(nt.fold) && nt.idea.length > 10 && /youtube\.com/.test(nt.link) && nt.tgt === '_blank' && /من دروس أ\. أمل ثابت/.test(nt.txt), JSON.stringify(nt).slice(0, 300));
+  await page.evaluate(() => window.RAFIQ_KNOW.closeSheet());
+  const st2 = await page.evaluate(async () => { const box = document.createElement('div'); document.body.appendChild(box); const k = Object.keys((await window.RAFIQ_KNOW.loadIndex()).notes).find(k => !window.RAFIQ_KNOW.mutForAyah(...k.split(':').map(Number)).length); const [s, a] = k.split(':').map(Number); await window.RAFIQ_KNOW.decorateStudy(box, 'overview', s, a); const r = { k, fold: box.querySelector('.rk-notes-fold') ? box.querySelector('.rk-notes-fold summary').textContent : '', open: box.querySelector('.rk-notes-fold')?.open, has: window.RAFIQ_KNOW.hasAyahKnowledge(s, a) }; box.remove(); return r; });
+  check('«دراسة الآية» → نظرة عامة: an ayah with only a ربط note shows a collapsed «🔗 ربط من دروس أ. أمل ثابت» fold', /أمل ثابت/.test(st2.fold) && st2.open === false && st2.has === true, JSON.stringify(st2));
+  check('no uncaught JavaScript errors (knowledge v3)', page.jsErrors.length === 0, page.jsErrors.join(' | '));
   await page.close();
 }

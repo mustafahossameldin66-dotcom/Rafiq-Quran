@@ -5,10 +5,12 @@
 
 المخرجات:
   data/knowledge/index.json        فهرس صغير لكل آية: ضوابط المتشابهات (رقم البند + الكلمات) — بيتحمّل مع التطبيق
-  data/knowledge/mutashabihat.json البنود (v1 38 + v2 102) بمصادرها وكل مواضعها وعلامات المراجعة
+  data/knowledge/mut-NN.json       البنود (v1 + v2/v3؛ v3 بيحل محل v2) متقسّمة ملفات صغيرة + mut-list.json للمكتبة
+  (لما content-research/rebuild_v3.sh يطلّع ملفات جديدة: شغّل السكربت ده تاني + node tools/stamp.mjs — من غير تعديل يدوي)
+  بنود الإحالة بس (كتب حديثة/OCR/دورات): «انظر: الكتاب، ص n» + المواضع المحسوبة، من غير أي نص منقول
   data/knowledge/tajweed.json      الجزرية (المخارج/الصفات/الراءات/الأبواب) + اللحن — من غير السلسبيل (OCR)
   data/knowledge/warsh-usul.json   «الدرر اللوامع» لابن بري: أبيات حرفية + مواضع الكلمات اللي سمّاها الناظم
-  data/knowledge/quizzes.json      v1 (264) + v2 (800)
+  data/knowledge/quiz-<group>.json v1 (264) + v2 (800) + v3، ملف لكل نوع
 العلامات: unsourced → «المصدر غير منسوب لمؤلف»؛ منقول عن فيسبوك/غير مباشر → «منقول عن …» + لينك + «قيد المراجعة»؛
 تصنيف آلي/اقتباس من مقتطف → «قيد المراجعة».
 """
@@ -38,6 +40,10 @@ PAID_PAGE_IMAGES = {'https://www.facebook.com/groups/209158441370104/?multi_perm
 def is_paid_page_image(src):
     return src.get('url') in PAID_PAGE_IMAGES or src.get('page_images_of_paid_book') or str(src.get('name', '')).startswith('كتاب «وعلامات»')
 excluded_ids = set()
+# بنود متخبّية لحد ما سؤالها يتحل (fb-taba-nisa: لسه مش مؤكد إنه نص متداول مش صورة صفحة من «وعلامات»)
+HIDE_PENDING = {'fb-taba-nisa'}
+# مصادر «إحالة بس» (كتب حديثة / نص OCR / دورات): مفيش نص منقول — «انظر: الكتاب، ص n» + المواضع محسوبة من المصحف
+REF_ONLY_TYPES = {'book_reference', 'course_reference'}
 SKIP_AYAH = {'7:47', '37:130', '53:26'}  # تقسيم الكلمات مختلف بين النص والمصحف → من غير علامة على الكلمات
 
 # page of each ayah (Madani) from the app's own page data
@@ -88,14 +94,29 @@ for it in v1['items']:
     items[rec['id']] = rec
 # v2 (+v3)
 for it in v2['items']:
-    if it.get('excluded'): excluded_ids.add(it['id']); continue
+    if it.get('excluded') or it['id'] in HIDE_PENDING: excluded_ids.add(it['id']); continue
     srcs0 = it.get('sources', [])
     kept = [x for x in srcs0 if not is_paid_page_image(x)]
     if srcs0 and not kept: excluded_ids.add(it['id']); continue
     it = dict(it, sources=kept)
-    variants = [{'label': v.get('label'), 'count': v.get('count'), 'positions': [pos(p['ref'], p.get('words'), p.get('text')) for p in v.get('positions', [])]} for v in it.get('variants', [])]
-    rec = {'id': it['id'], 'title': it['title'], 'mnemonic': it.get('mnemonic'), 'note': it.get('note'), 'sources': it.get('sources', []),
-           'variants': variants, 'kind': it.get('kind')}
+    ref_only = bool(kept) and all(x.get('type') in REF_ONLY_TYPES for x in kept)
+    variants = []
+    for v in it.get('variants', []):
+        ps = [pos(p['ref'], p.get('words'), p.get('text')) for p in v.get('positions', [])]
+        label = v.get('label')
+        if ref_only:  # العنوان من نص المصحف المحسوب، مش من الـ OCR
+            label = next((p.get('text') for p in v.get('positions', []) if p.get('text')), None) or label
+        variants.append({'label': label, 'count': v.get('count'), 'positions': ps})
+    title = it['title']
+    if ref_only and it.get('origin') == 'v3':
+        title = ' / '.join(f'«{v["label"]}»' for v in variants if v['label']) or title
+    srcs = [{k: x[k] for k in ('type', 'name', 'url', 'locator') if k in x} for x in kept] if ref_only else kept
+    rec = {'id': it['id'], 'title': title, 'mnemonic': None if ref_only else it.get('mnemonic'), 'note': None if ref_only else it.get('note'),
+           'sources': srcs, 'variants': variants, 'kind': it.get('kind')}
+    if ref_only:
+        rec['refOnly'] = True
+        rec['see'] = it.get('ui_label') or ('انظر: ' + (kept[0].get('name') or '') + (('، ' + kept[0]['locator']) if kept[0].get('locator') else ''))
+    if it.get('home_surah'): rec['home'] = it['home_surah']
     rec.update(flag_from_sources(it.get('sources', []), it.get('attribution_status')))
     if it.get('verification', {}).get('flags'): rec['review'] = True; rec['verifyFlags'] = it['verification']['flags']
     items[rec['id']] = rec
@@ -144,7 +165,7 @@ for q in q1 + q2:
     if q.get('type') == 'madd_type' or 'يراجع' in src or 'secondhand' in src: q['review'] = True
     qs.append(q)
 TYPES = {  # تجميع أنواع الأسئلة في 6 أنواع المطلوبة
-    'complete_ayah': ['complete_verse_ayah', 'fill_blank', 'starts_with'],
+    'complete_ayah': ['complete_verse_ayah', 'fill_blank', 'starts_with', 'complete_plus_two', 'starts_with_list', 'ends_with_list'],
     'which_surah': ['which_surah', 'where', 'infirad', 'list_positions', 'count_where', 'count', 'ayah_count', 'order_surahs', 'spot_the_difference'],
     'true_false': ['true_false'],
     'complete_verse': ['complete_verse'],
@@ -153,10 +174,40 @@ TYPES = {  # تجميع أنواع الأسئلة في 6 أنواع المطلو
 }
 grp = {t: g for g, ts in TYPES.items() for t in ts}
 for q in qs: q['group'] = grp.get(q['type'], 'which_surah')
+# 29/11: الاختبار لكل القرآن والمستخدم يختار سورة/جزء → كل سؤال مربوط بآية بياخد s + j (الجزء من صفحة المصحف المدني)
+def juz_of_page(p): return 1 if p < 22 else min(30, (p - 2) // 20 + 1)
+def anchor(q):
+    ref = q.get('ref') if isinstance(q.get('ref'), dict) else {}
+    for p in q.get('positions') or ref.get('positions') or []:
+        if isinstance(p, dict) and p.get('ref'): return p['ref']
+    for k in ('ayah', 'ref'):
+        v = ref.get(k)
+        if isinstance(v, str) and ':' in v: return v
+    for k in ('refs',):
+        v = ref.get(k)
+        if isinstance(v, list) and v:
+            x = v[0]; x = x.get('ref') if isinstance(x, dict) else x
+            if isinstance(x, str) and ':' in x: return x
+    if isinstance(ref.get('a'), dict) and ref['a'].get('ref'): return ref['a']['ref']
+    if ref.get('surah') and isinstance(ref.get('surah'), int):
+        a = ref.get('ayah') or (ref.get('ayat') or ref.get('ayahs') or [1])[0]
+        return f"{ref['surah']}:{a}"
+    it = items.get(ref.get('item')) or items.get('v1:' + str(ref.get('item')))
+    if it:
+        for v in it['variants']:
+            for p in v['positions']: return p['ref']
+    return None
+for q in qs:
+    r = anchor(q)
+    if r and r in page_of:
+        q['s'] = int(r.split(':')[0]); q['j'] = juz_of_page(page_of[r])
 
 import re
 def scrub(o):  # الملفات منشورة على GitHub: من غير أسماء شخصية من ملاحظات البحث
-    if isinstance(o, str): return re.sub(r'\s*\((?:طلب )?مصطفى[^)]*\)', '', o).replace('صيغة مصطفى', 'صيغة أخرى').replace('مصطفى', 'المستخدم')
+    # بنشيل اسم المستخدم من ملاحظات البحث بس — مش من أسماء المؤلفين والمحققين (محمد مصطفى آيدين، أحمد مصطفى متولي…)
+    if isinstance(o, str):
+        o = re.sub(r'\s*\((?:طلب )?مصطفى[^)]*\)', '', o).replace('صيغة مصطفى', 'صيغة أخرى')
+        return re.sub(r'(?<!محمد )(?<!أحمد )(?<!محمود )(?<!بن )(?<!ابن )مصطفى(?! (?:آيدين|متولي|صادق|الأعظمي|البغا|ديب))', 'المستخدم', o)
     if isinstance(o, list): return [scrub(x) for x in o]
     if isinstance(o, dict): return {k: scrub(v) for k, v in o.items()}
     return o
@@ -166,14 +217,56 @@ def dump(name, obj, indent=None):
     open(os.path.join(OUT, name), 'w', encoding='utf-8').write(b)
     return {'file': name, 'v': hashlib.sha1(b.encode()).hexdigest()[:10], 'bytes': len(b.encode())}
 
+# البنود كتير (v3 ≈ 1000): بتتقسم لملفات صغيرة بتتحمّل على حسب الحاجة + قائمة خفيفة للمكتبة
+for f in os.listdir(OUT):
+    if f.startswith(('mut-', 'quiz-')) or f in ('mutashabihat.json', 'quizzes.json'): os.remove(os.path.join(OUT, f))
+SHARD = 120
+ids = list(items)
+shard_of = {}
+shards = []
+for n in range(0, len(ids), SHARD):
+    chunk = {i: items[i] for i in ids[n:n + SHARD]}
+    k = len(shards)
+    for i in chunk: shard_of[i] = k
+    shards.append(dump(f'mut-{k:02d}.json', {'items': chunk}))
+mut_list = [[i, items[i]['title']] for i in ids]
 files = {
-    'mutashabihat': dump('mutashabihat.json', {'items': items}),
+    'mutShards': shards,
+    'mutList': dump('mut-list.json', {'items': mut_list}),
     'tajweed': dump('tajweed.json', taj),
     'warshUsul': dump('warsh-usul.json', {'title': w['title'], 'policy': w['policy'], 'sections': w['sections']}),
-    'quizzes': dump('quizzes.json', {'groups': list(TYPES), 'questions': qs}),
+    'quizzes': {**{f'j{j:02d}': dump(f'quiz-j{j:02d}.json', {'questions': [q for q in qs if q.get('j') == j]}) for j in range(1, 31)},
+                'general': dump('quiz-general.json', {'questions': [q for q in qs if not q.get('j')]})},
 }
 print('excluded items:', sorted(excluded_ids))
 idx = {'version': 1, 'generated': '2026-11-29', 'counts': {'items': len(items), 'ayahs': len(index), 'quizzes': len(qs),
-       'quizByGroup': dict(collections.Counter(q['group'] for q in qs))}, 'files': files, 'mut': dict(index)}
+       'quizByGroup': dict(collections.Counter(q['group'] for q in qs)),
+       'quizGeneral': dict(collections.Counter(q['group'] for q in qs if not q.get('j'))),
+       'quizByJuz': {j: dict(collections.Counter(q['group'] for q in qs if q.get('j') == j)) for j in range(1, 31)},
+       'surahJuz': {s_: sorted({juz_of_page(pg) for k, pg in page_of.items() if int(k.split(':')[0]) == s_}) for s_ in range(1, 115)},
+       'quizBySurah': {s_: dict(collections.Counter(q['group'] for q in qs if q.get('s') == s_)) for s_ in range(1, 115)}}, 'files': files, 'shard': shard_of, 'mut': dict(index)}
+# ملاحظات «تثبيت وتربيط» من دروس أ. أمل ثابت (ملخّصة بصياغتنا، مش كلامها) — بتظهر على الآية زي الضوابط.
+# اللي وضوحه low بيتخبّى. بتتعلّق على أول آية في المدى (أو كل آية في قايمة بفواصل) عشان العلامات تفضل هادية.
+NOTES_F = os.path.join(C, 'amal-thabet-notes-v1.json')
+notes_idx = collections.defaultdict(list); notes_out = {}
+if os.path.exists(NOTES_F):
+    nd = json.load(open(NOTES_F, encoding='utf-8'))
+    for n in nd['notes']:
+        if n.get('confidence') == 'low': continue
+        anchors = []
+        for part in str(n['ref']).split(','):
+            part = part.strip()
+            if ':' not in part: part = f"{n['surah']}:{part}"
+            su, ay = part.split(':'); anchors.append(f"{int(su)}:{int(ay.split('-')[0])}")
+        anchors = [a for a in anchors if a in page_of]
+        if not anchors: continue
+        rec = {'ref': n['ref'], 'idea': n['idea'], 'key': n.get('key'), 'source': n.get('source') or 'من دروس أ. أمل ثابت',
+               'lesson': n.get('lesson_url') or n.get('playlist_url') or n.get('channel_url')}
+        if n.get('pair_refs'): rec['pairs'] = [pos(r) for r in n['pair_refs'] if r in page_of]
+        if n.get('confidence') == 'medium': rec['review'] = True
+        notes_out[n['id']] = rec
+        for a in dict.fromkeys(anchors): notes_idx[a].append(n['id'])
+    files['notes'] = dump('notes-amal.json', {'credit': 'من دروس أ. أمل ثابت', 'notes': notes_out})
+idx['notes'] = dict(notes_idx); idx['counts']['notes'] = len(notes_out); idx['counts']['notesAyahs'] = len(notes_idx)
 files['index'] = dump('index.json', idx)
-print(idx['counts'], 'missing pages', missing[:5], {k: v['bytes'] for k, v in files.items()})
+print(idx['counts'], 'missing pages', missing[:5], {k: (v['bytes'] if 'bytes' in v else sum(x['bytes'] for x in (v if isinstance(v, list) else v.values()))) for k, v in files.items()})

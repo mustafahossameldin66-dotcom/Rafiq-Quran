@@ -3404,3 +3404,28 @@ html.no-motion .isnad-svg .isnad-glow { animation: none !important; stroke: none
 .rk-study { margin-top: 10px; }
 .rk-warsh-usul { margin: 6px 0; }
 html[data-theme="light"] .rk-sheet-card { background: #fbf8f0; color: #1d2433; }
+/* 29 نوفمبر (هـ): سطر «انظر: الكتاب، ص n» للبنود اللي مصدرها إحالة بس */
+.rk-see{margin:.35rem 0;font-size:.86rem;color:var(--muted,#b9b2a0)}
+.rk-scope{display:flex;gap:.5rem;align-items:center;margin:.2rem 0 .6rem;font-size:.9rem}
+.rk-scope-select{flex:1;min-width:0;max-width:100%;padding:.4rem .5rem;border-radius:10px;background:var(--surface,rgba(255,255,255,.06));color:inherit;border:1px solid rgba(255,255,255,.18)}
+.rk-credits{margin:.3rem 0 .6rem;padding-inline-start:1.1rem;line-height:1.8;font-size:.92rem}
+.rk-credits li{margin:.15rem 0;overflow-wrap:anywhere}
+.rk-credits-intro{margin:.2rem 0 .7rem;line-height:1.8}
+/* 29/11 هيكل صفحة المصحف وهي بتتحمّل + تبديل هادي للخط */
+.mushaf-skeleton{display:flex;flex-direction:column;gap:14px;padding:18px 6px;min-height:60vh}
+.mushaf-skeleton i{display:block;height:16px;border-radius:8px;margin-inline:auto;background:linear-gradient(90deg,rgba(212,175,55,.08),rgba(212,175,55,.18),rgba(212,175,55,.08));background-size:200% 100%;animation:rkSkel 1.3s ease-in-out infinite}
+@keyframes rkSkel{0%{background-position:100% 0}100%{background-position:-100% 0}}
+#mushafVerses.is-page-loading>.mushaf-page-lines,#mushafVerses.is-page-loading>*:not(.mushaf-skeleton){opacity:.55;transition:opacity .15s}
+.mushaf-page-lines.qpc-swap-in{animation:rkQpcIn .22s ease-out}
+@keyframes rkQpcIn{from{opacity:.6}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.mushaf-skeleton i,.mushaf-page-lines.qpc-swap-in{animation:none}}
+
+/* 29/11: التسميع الآلي (9ب) اتشال — سطر هادي بينصح بتطبيقات متخصصة */
+.tasmee-recommend { margin:8px 0 0; font-size:12.5px; line-height:1.7; color:var(--muted, #b9c7bf); }
+.tasmee-recommend a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
+.tasmee-panel .tasmee-how { display:block; margin-top:6px; }
+
+/* ملاحظات الربط من دروس أ. أمل ثابت — نفس شكل الضوابط */
+.rk-note-item .rk-note-src { font-size: .82rem; margin: .35rem 0 0; color: var(--muted, inherit); }
+.rk-note-item .rk-note-src a { color: inherit; text-decoration: underline; }
+.rk-credits-group[data-cg="apps"] li { line-height: 1.6; }

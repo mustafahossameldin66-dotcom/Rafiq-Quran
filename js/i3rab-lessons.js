@@ -2,6 +2,8 @@
    • طبقة اختيارية ومقفولة افتراضيًا (الإعدادات ← «اتعلّم العربي من اللي إنت حافظه»).
    • البيانات: data/i3rab-qac-v1.json (بتتبني بـ tools/build-i3rab-data.mjs من ملف Quranic Arabic Corpus الصرفي 0.4).
      كل وصف إعراب اتجمّع آليًا من وسوم المدونة بجدول مصطلحات ثابت — مفيش جملة إعراب مكتوبة بإيد حد أو بالذكاء الاصطناعي.
+   • أدوار الجملة (مبتدأ، حال، تمييز، بدل، الفاعل/المفعول الظاهر…): من «The Quranic Treebank» (NoorBayan، MIT) ومتراجعة مع MASAQ
+     والعكبري («التبيان»)؛ أي خلاف = «فيه أوجه تانية» للدرس ده بس (combo[3] = ambBits) وما تدخلش التمرين.
    • ترتيب الدروس ونص كل درس: متن الآجرومية بالحرف (ويكي مصدر). مفيش شرح من عندنا.
    • الأمثلة من حفظ المستخدم بس (RAFIQ_MEM)، ولو مش كفاية: «لسه مفيش أمثلة كفاية من حفظك» + الفاتحة وجزء عمّ.
    • أي كلمة عليها «فيه أوجه تانية» ما بتدخلش التمرين.
@@ -18,6 +20,7 @@
   const MIN_EXAMPLES = 3;
   const RETRY_DAYS = 3;
   const GOOD_DAYS = 7;
+  const ALL_SURAHS = Array.from({ length: 114 }, (_, i) => i + 1);
   const FALLBACK_SURAHS = [1, ...Array.from({ length: 37 }, (_, i) => 78 + i)]; // الفاتحة + جزء عمّ
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,9 +89,13 @@
     if (!Array.isArray(row)) return null;
     const c = data.combos[row[w - 1]];
     if (!c) return null;
-    return { label: data.labels[c[0]], bits: c[1], amb: c[2] === 1 };
+    return { label: data.labels[c[0]], bits: c[1], amb: c[2] === 1, ambBits: c[3] || 0 };
   }
   const isTarget = (info, lesson) => !!(info && lesson?.flag && (info.bits & flagBit(lesson.flag)));
+  // «فيه أوجه تانية» للدرس ده: الكلمة كلها (ضمير مش واضح) أو الدور ده بالذات (خلاف بين المصادر)
+  const ambFor = (info, lesson) => !!(info && (info.amb || (lesson?.flag && (info.ambBits & flagBit(lesson.flag)))));
+  const hasSynTerm = info => !!(info && data?.meta?.syntax?.terms?.some(t => info.label.includes('· ' + t)));
+  const srcLine = (lesson, info) => lesson?.source || (hasSynTerm(info) ? `${SRC_LINE} · أدوار الجملة: The Quranic Treebank + MASAQ` : SRC_LINE);
   const corpusLink = (s, a, w) => `${data.meta.wordUrl}(${s}:${a}:${w})`;
 
   /* ── memorized ayahs (RAFIQ_MEM data only) ── */
@@ -123,7 +130,7 @@
       if (!Array.isArray(row)) continue;
       for (let w = 1; w <= row.length; w++) {
         const info = wordInfo(p.s, p.a, w);
-        if (isTarget(info, lesson) && !info.amb) { out.push({ s: p.s, a: p.a, w, label: info.label }); if (out.length >= limit) return out; }
+        if (isTarget(info, lesson) && !ambFor(info, lesson)) { out.push({ s: p.s, a: p.a, w, label: info.label }); if (out.length >= limit) return out; }
       }
     }
     return out;
@@ -132,8 +139,22 @@
     const lesson = lessonById(lessonId);
     if (!lesson || !lesson.flag) return { available: false, fromMemory: [], fallback: [] };
     const mine = collectExamples(lesson, memorizedPoints(), 100000);
-    const fallback = mine.length < MIN_EXAMPLES ? collectExamples(lesson, allPoints(FALLBACK_SURAHS), 30) : [];
-    return { available: true, fromMemory: mine, fallback };
+    let fallback = [], wide = false;
+    if (mine.length < MIN_EXAMPLES) {
+      fallback = collectExamples(lesson, allPoints(FALLBACK_SURAHS), 30);
+      if (fallback.length < MIN_EXAMPLES) { fallback = spread(collectExamples(lesson, allPoints(ALL_SURAHS), 100000), 30); wide = true; }
+    }
+    const ambList = lesson.quizable === false ? spread(collectAmb(lesson, allPoints(ALL_SURAHS)), 30) : [];
+    return { available: true, fromMemory: mine, fallback, wide, ambList };
+  }
+
+  // أمثلة موزّعة على القرآن كله (مش أول السور بس)
+  function spread(list, n) { if (list.length <= n) return list; const out = []; for (let i = 0; i < n; i++) out.push(list[Math.floor(i * list.length / n)]); return out; }
+  function collectAmb(lesson, pts) {
+    const out = [];
+    for (const p of pts) { const row = data.surahs[p.s]?.[p.a - 1]; if (!Array.isArray(row)) continue;
+      for (let w = 1; w <= row.length; w++) { const info = wordInfo(p.s, p.a, w); if (isTarget(info, lesson) && ambFor(info, lesson)) out.push({ s: p.s, a: p.a, w, label: info.label }); } }
+    return out;
   }
 
   /* ── exercise pool + SRS ── */
@@ -146,17 +167,18 @@
       const words = ayahWords(p.s, p.a);
       if (words.length !== row.length) continue;
       let t = 0, other = 0;
-      for (let w = 1; w <= row.length; w++) { const i = wordInfo(p.s, p.a, w); if (i.amb) continue; if (isTarget(i, lesson)) t++; else other++; }
+      for (let w = 1; w <= row.length; w++) { const i = wordInfo(p.s, p.a, w); if (ambFor(i, lesson)) continue; if (isTarget(i, lesson)) t++; else other++; }
       if (t && other) out.push(p);
     }
     return out;
   }
   function pickExercise(lessonId, { exclude = null } = {}) {
     const lesson = lessonById(lessonId);
-    if (!lesson?.flag) return null;
+    if (!lesson?.flag || lesson.quizable === false) return null;
     let pts = memorizedPoints(), fromMemory = true;
     let pool = exercisePool(lesson, pts);
     if (!pool.length) { pool = exercisePool(lesson, allPoints(FALLBACK_SURAHS)); fromMemory = false; }
+    if (!pool.length) pool = spread(exercisePool(lesson, allPoints(ALL_SURAHS)), 60);
     if (!pool.length) return null;
     const k = todayKey();
     const st = p => prefs.srs[srsKey(lessonId, p.s, p.a)];
@@ -210,6 +232,7 @@
   function footHtml() {
     const m = data.meta;
     return `<p class="i3rab-src"><b>${esc(SRC_LINE)}</b> · <a href="${esc(m.sourceUrl)}" target="_blank" rel="noopener">corpus.quran.com</a> · ${esc(m.corpusVersion)}</p>
+      ${m.syntax ? `<p class="i3rab-src">أدوار الجملة: <a href="${esc(m.syntax.url)}" target="_blank" rel="noopener">The Quranic Treebank</a> (NoorBayan) · متراجعة مع <a href="${esc(m.syntax.check.url)}" target="_blank" rel="noopener">MASAQ</a> و«${esc(m.syntax.akbari.name)}» للعكبري</p>` : ''}
       <p class="i3rab-src">ترتيب الدروس ونصها: ${esc(m.matnSource.name)} — <a href="${esc(m.matnSource.url)}" target="_blank" rel="noopener">ويكي مصدر</a></p>`;
   }
   async function open(arg) {
@@ -261,7 +284,7 @@
     return words.map((t, i) => {
       const w = i + 1, info = wordInfo(s, a, w);
       const hit = marks.has(w);
-      const amb = lesson && info?.amb && (info.bits & flagBit(lesson.flag));
+      const amb = lesson && ambFor(info, lesson) && (info.bits & flagBit(lesson.flag));
       return `<span class="i3rab-w${hit ? ' is-target' : ''}${amb ? ' is-amb' : ''}" data-loc="${s}:${a}:${w}">${esc(t)}</span>`;
     }).join(' ');
   }
@@ -293,14 +316,16 @@
     const words = (data.meta.excludedAyahs || []).length;
     return `${head}${matn}
       ${l.scope ? `<p class="i3rab-scope">${esc(l.scope)}</p>` : ''}
+      ${l.source ? `<p class="i3rab-src i3rab-lesson-src" id="i3rabLessonSrc">${esc(l.source)}</p>` : ''}
       <div class="i3rab-actions">
-        <button type="button" class="action primary" data-i3rab-ex="${esc(id)}" id="i3rabStartEx">لاقيه في حفظك</button>
+        ${l.quizable === false ? `<p class="i3rab-nodata" id="i3rabNoQuiz">التمرين: كل أمثلة الدرس ده ${esc(AMB)}، فمفيش تمرين.</p>` : `<button type="button" class="action primary" data-i3rab-ex="${esc(id)}" id="i3rabStartEx">لاقيه في حفظك</button>`}
         <button type="button" class="action" data-i3rab-color="${esc(id)}" aria-pressed="${coloured}" id="i3rabColorBtn">${coloured ? 'اقفل التلوين في المصحف' : 'لوّن الدرس ده في المصحف'}</button>
       </div>
       <h5 class="i3rab-sub">أمثلة من حفظك <span id="i3rabExCount">(${num(n)})</span></h5>${n > 0 ? `<p class="muted i3rab-small">أول ${num(Math.min(40, new Set(ex.fromMemory.map(e => e.s + ':' + e.a)).size))} آية بس معروضة هنا، والتمرين بيلف على كل حفظك.</p>` : ''}
       ${n ? exampleListHtml(ex.fromMemory, 'from-memory') : ''}
-      ${n < MIN_EXAMPLES ? `<p class="i3rab-few" id="i3rabFew">${esc(FEW)}</p><h5 class="i3rab-sub">من سور مشهورة (الفاتحة وجزء عمّ)</h5>${exampleListHtml(ex.fallback, 'fallback')}` : ''}
-      <p class="muted i3rab-method">${esc(data.meta.method)}${words ? ` ${esc(data.meta.excludedNote)}` : ''}</p>`;
+      ${n < MIN_EXAMPLES ? `<p class="i3rab-few" id="i3rabFew">${esc(FEW)}</p><h5 class="i3rab-sub">${ex.wide ? 'من القرآن كله' : 'من سور مشهورة (الفاتحة وجزء عمّ)'}</h5>${exampleListHtml(ex.fallback, 'fallback')}` : ''}
+      ${ex.ambList.length ? `<h5 class="i3rab-sub">أمثلة ${esc(AMB)} (مش داخلة في التمرين)</h5>${exampleListHtml(ex.ambList, 'amb-list')}` : ''}
+      <p class="muted i3rab-method">${esc(data.meta.method)}${l.source && data.meta.syntax ? ` ${esc(data.meta.syntax.method)}` : ''}${words ? ` ${esc(data.meta.excludedNote)}` : ''}</p>`;
   }
 
   function exerciseHtml() {
@@ -326,12 +351,12 @@
     const w = Number(btn.dataset.quizW), { s, a } = exState;
     const info = wordInfo(s, a, w);
     const fb = $('#i3rabFeedback');
-    if (info?.amb) { fb.textContent = `${AMB} في الكلمة دي، فمش داخلة في التمرين. جرّب كلمة تانية.`; return; }
+    if (ambFor(info, l)) { fb.textContent = `${AMB} في الكلمة دي، فمش داخلة في التمرين. جرّب كلمة تانية.`; return; }
     if (isTarget(info, l)) {
       btn.classList.add('is-ok');
       exState.solved = true;
       if (!exState.wrongTried) record(l.id, s, a, true);
-      fb.innerHTML = `<b>صح</b> — ${esc(info.label)}<br><small>${esc(SRC_LINE)}</small>`;
+      fb.innerHTML = `<b>صح</b> — ${esc(info.label)}<br><small>${esc(srcLine(l, info))}</small>`;
       $('#i3rabNext').hidden = false; $('#i3rabReveal').hidden = true;
     } else {
       btn.classList.remove('is-no'); void btn.offsetWidth; btn.classList.add('is-no');
@@ -345,8 +370,8 @@
     if (!exState.wrongTried) { exState.wrongTried = true; record(l.id, s, a, false); }
     exState.solved = true;
     const labels = [];
-    document.querySelectorAll('#i3rabQuiz [data-quiz-w]').forEach(b => { const i = wordInfo(s, a, Number(b.dataset.quizW)); if (isTarget(i, l) && !i.amb) { b.classList.add('is-ok'); labels.push(i.label); } });
-    $('#i3rabFeedback').innerHTML = `${labels.map(esc).join(' / ')} — هترجعلك بعد ${num(RETRY_DAYS)} أيام.<br><small>${esc(SRC_LINE)}</small>`;
+    document.querySelectorAll('#i3rabQuiz [data-quiz-w]').forEach(b => { const i = wordInfo(s, a, Number(b.dataset.quizW)); if (isTarget(i, l) && !ambFor(i, l)) { b.classList.add('is-ok'); labels.push(i.label); } });
+    $('#i3rabFeedback').innerHTML = `${labels.map(esc).join(' / ')} — هترجعلك بعد ${num(RETRY_DAYS)} أيام.<br><small>${esc(srcLine(l))}</small>`;
     $('#i3rabNext').hidden = false; $('#i3rabReveal').hidden = true;
   }
 
@@ -360,7 +385,7 @@
         return `<section class="i3rab-mine-group" data-lesson="${esc(l.id)}"><h5>${num(l.n)}. ${esc(l.title)} <small>(${num(items.length)})</small></h5><ul>${items.map(({ s, a, e }) => {
           const st = e.w > 0 ? (diffDays(e.due, k) >= 0 ? 'راجعها النهارده' : `هترجعلك ${fmtDay(e.due)}`) : 'تمام';
           const marks = new Set(); const row = data.surahs[s]?.[a - 1] || [];
-          for (let w = 1; w <= row.length; w++) { const i = wordInfo(s, a, w); if (isTarget(i, l) && !i.amb) marks.add(w); }
+          for (let w = 1; w <= row.length; w++) { const i = wordInfo(s, a, w); if (isTarget(i, l) && !ambFor(i, l)) marks.add(w); }
           return `<li data-ayah="${s}:${a}" class="${e.w > 0 ? 'is-wrong' : 'is-right'}"><div class="i3rab-ref">${esc(surahName(s))} · آية ${num(a)} · <span class="i3rab-st">${esc(st)}</span></div><div class="i3rab-ayah">${ayahHtml(s, a, marks, l)}</div></li>`;
         }).join('')}</ul></section>`;
       }).join('')}</div>`;
@@ -395,7 +420,7 @@
     for (const el of words) {
       const [s, a, w] = el.dataset.loc.split(':').map(Number);
       const info = wordInfo(s, a, w);
-      el.classList.toggle('i3rab-hl', isTarget(info, lesson) && !info.amb);
+      el.classList.toggle('i3rab-hl', isTarget(info, lesson) && !ambFor(info, lesson));
     }
   }
   function ensureColorBar() {
@@ -425,7 +450,7 @@
     pop.id = 'i3rabPopover';
     pop.className = 'i3rab-popover';
     pop.setAttribute('role', 'dialog');
-    pop.innerHTML = `<p class="i3rab-label">${esc(info?.label || NO_DATA)}</p><p class="i3rab-src">${esc(SRC_LINE)} · <a href="${esc(corpusLink(s, a, w))}" target="_blank" rel="noopener">شوفها في المدونة</a></p>`;
+    pop.innerHTML = `<p class="i3rab-label">${esc(info?.label || NO_DATA)}</p><p class="i3rab-src">${esc(srcLine(lessonById(prefs.color), info))} · <a href="${esc(corpusLink(s, a, w))}" target="_blank" rel="noopener">شوفها في المدونة</a></p>`;
     document.body.appendChild(pop);
     const r = el.getBoundingClientRect(), pw = Math.min(300, innerWidth - 16);
     pop.style.width = pw + 'px';
@@ -447,7 +472,7 @@
     const l = prefs.on && prefs.color && data ? lessonById(prefs.color) : null;
     if (bar) {
       bar.hidden = !l;
-      bar.innerHTML = l ? `<span>ملوّن في المصحف: <b>${esc(l.target || l.title)}</b> · <small>${esc(SRC_LINE)}</small></span><button type="button" class="action" id="i3rabColorOff">اقفل التلوين</button>` : '';
+      bar.innerHTML = l ? `<span>ملوّن في المصحف: <b>${esc(l.target || l.title)}</b> · <small>${esc(srcLine(l))}</small></span><button type="button" class="action" id="i3rabColorOff">اقفل التلوين</button>` : '';
     }
   }
   function setOn(on) {

@@ -447,22 +447,39 @@
     cur = p; pass = 0;
     root.hidden = false;
     document.body.classList.add('comfort-reader-open');
+    // زرار الرجوع في الموبايل/المتصفح يرجّع للمصحف بدل ما يقفل التطبيق (QA 29 نوفمبر)
+    if (crPendingBack) crWantHist = true; else pushCrHist();
     render();
     status('');
     $('#crSettings', root).hidden = true;
     setTimeout(() => $('#crNext', root)?.focus?.({ preventScroll: true }), 30);
     return true;
   }
-  function close() {
+  let crHist = false, crPendingBack = false, crWantHist = false;
+  function pushCrHist() { if (crHist) return; try { history.pushState({ rafiqComfort: 1 }, ''); crHist = true; window.addEventListener('popstate', onCrBack, { once: true }); } catch {} }
+  function onCrBack() { crHist = false; if (root && !root.hidden) backToMushaf({ fromBack: true }); }
+  function close(o = {}) {
     if (!root || root.hidden) return;
+    crWantHist = false;
+    if (crHist && !o.fromBack) {
+      crHist = false; window.removeEventListener('popstate', onCrBack);
+      try {
+        if (history.state && history.state.rafiqComfort) {
+          // history.back() بيوصل متأخر: لو اتفتح تاني قبل ما يوصل نستنى الـpopstate ده الأول
+          crPendingBack = true;
+          window.addEventListener('popstate', () => { crPendingBack = false; if (crWantHist && root && !root.hidden) { crWantHist = false; pushCrHist(); } }, { once: true });
+          history.back();
+        }
+      } catch { crPendingBack = false; }
+    }
     stopAudio(); clearTimeout(clickTimer);
     root.hidden = true;
     document.body.classList.remove('comfort-reader-open');
   }
   /* Back to the Madani mushaf at the same place: the page of the ayah being read, with that ayah selected. */
-  function backToMushaf() {
+  function backToMushaf(o = {}) {
     const p = cur ? { ...cur } : null;
-    close();
+    close(o);
     if (!p) return;
     if (document.body.dataset.view !== 'quran') {
       document.querySelectorAll('.mem-modal').forEach(m => m.remove());

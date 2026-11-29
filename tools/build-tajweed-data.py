@@ -12,7 +12,7 @@
 مفيش حكم من عندنا: كل وسم من بيانات cpfair (مولّدة آليًا من مصاحف التجويد ومش متراجعة من شيخ — مكتوب في الواجهة)،
 وكل تعريف/بيت من tajweed-summaries.json بمصدره.
 """
-import argparse, json, os, hashlib, unicodedata, collections
+import hashlib, argparse, json, os, hashlib, unicodedata, collections
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--cpfair'); ap.add_argument('--tanzil'); ap.add_argument('--husary'); ap.add_argument('--content')
@@ -85,15 +85,22 @@ for row in ann:
 
 summ = json.load(open(os.path.join(args.content, 'tajweed-summaries.json')))
 rules = []
-PREF = [1, 112, 113, 114, 2, 108, 103, 97, 36, 67, 18, 19, 3, 12, 55, 78, 80, 87, 93, 94, 95, 99, 100, 101, 102, 105, 106, 107, 109, 110, 111]
 for r in summ['rules']:
     ex = []
     pool = cands.get(r['id'], [])
+    # 29/11: التطبيق عام → الأمثلة موزّعة على القرآن كله: مثال من كل ربع (صفحات 1–151، 152–302، 303–453، 454–604)
     by_s = collections.defaultdict(list)
-    for c in pool: by_s[c[0]].append(c)
-    order = [s for s in PREF if s in by_s] + sorted(s for s in by_s if s not in PREF)
-    for s in order:
-        for (s_, a, w, w2, word) in by_s[s]:
+    for c in pool: by_s[(min(3, ((page_of.get((c[0], c[1])) or 1) - 1) // 151), c[0])].append(c)
+    quarters = collections.defaultdict(list)
+    for (q, s_), lst in sorted(by_s.items()): quarters[q].append(lst)
+    order = []
+    for q in range(4):
+        grp = quarters.get(q, [])
+        k = (int(hashlib.md5(r['id'].encode()).hexdigest(), 16) % len(grp)) if grp else 0
+        grp = grp[k:] + grp[:k]  # بداية مختلفة لكل حكم جوه الربع (ثابتة بين البنايات)
+        order.append([c for lst in grp for c in lst])
+    for cand_list in order:
+        for (s_, a, w, w2, word) in cand_list:
             a1, b1 = seg(s_, a, w) or (None, None); a2, b2 = seg(s_, a, w2) or (None, None)
             if a1 is None or b2 is None or a1 == 0 or b2 - a1 < 300 or b1 - a1 < 150 or b2 - a2 < 150: continue
             ex.append({'s': s_, 'a': a, 'w': w, 'w2': w2, 'text': word, 'clip': [a1, b2], 'page': page_of.get((s_, a))})

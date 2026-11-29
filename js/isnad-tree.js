@@ -119,9 +119,11 @@
     return lines.length > 2 ? [lines[0], lines.slice(1).join(' ')] : lines;
   }
 
+  // MediaQueryList واحدة متخزّنة: matchMedia() جديدة كل مرة كانت بتجبر المتصفح يحسب الـ style للصفحة كلها
+  const reduceMQ = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const animAllowed = () => {
     const b = document.body;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    if (reduceMQ?.matches) return false;
     if (b.dataset.motion === 'off' || b.dataset.perfTier === 'lite') return false;
     if (Number(b.dataset.fx || window.RAFIQ_PERF?.level || 0) >= 3) return false;
     return true;
@@ -160,7 +162,9 @@
       if (dt) { const t = el('text', { x: 0, y: y - 1, 'text-anchor': 'middle', class: 'isnad-death' }, grp); t.textContent = dt; }
     }
     svg.classList.toggle('is-anim', animAllowed());
-    fit();
+    // fit() بيقيس الـ svg (getBoundingClientRect) — لو اتنادى هنا بيجبر reflow كامل للصفحة (4000+ عنصر) في نص السكربت
+    // وبعدين المتصفح يعيده تاني وهو بيرسم. نأجله لأول frame (قبل الرسم، فمفيش قفزة) فيبقى layout واحد بس.
+    fitSoon();
     markSelected();
     const sub = $('#isnadSub'); if (sub) sub.textContent = r.subtitle;
   }
@@ -178,6 +182,8 @@
     view = { s, x: (b.w - lay.W * s) / 2, y: Math.min(0, b.h - lay.H * s) };
     applyView();
   }
+  let fitRaf = 0;
+  function fitSoon() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => { fitRaf = 0; fit(); }); }
   // يحرّك المشجّر عشان راوي معيّن ييجي في النص (للبحث/الاختبار)
   function focusNode(id) {
     const p = lay?.pos.get(id); if (!p) return false; const b = box();

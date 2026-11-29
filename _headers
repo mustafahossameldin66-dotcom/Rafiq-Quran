@@ -1,0 +1,17 @@
+# Cloudflare Pages headers (29/11)
+# مفيش كاش طويل: أغلب الملفات أسماؤها ثابتة (الإصدار في ?v= أو جوه sw.js)، فالكاش الطويل كان هيمنع التحديثات توصل.
+# الكاش الأوفلاين شغّال من الـService Worker. هنا بس: index وsw دايمًا يتأكدوا من الجديد + رؤوس أمان.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)
+
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

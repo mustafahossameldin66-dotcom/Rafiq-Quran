@@ -354,7 +354,7 @@
       <button type="button" class="ayah-action-btn" data-mark="${aNo}"><span class="ayah-ico" data-ico="${isMarked?'pinned':'pin'}"></span> حفظ الموضع</button>
       <button type="button" class="ayah-action-btn" data-share="${aNo}"><span class="ayah-ico" data-ico="share"></span> مشاركة</button>
       <button type="button" class="ayah-action-btn" data-voice-recite="${aNo}" title="سمّع بصوتك من الآية دي لآخر الصفحة">🎙 سمّع بصوتك</button>
-      ${window.RAFIQ_KNOW?.itemsForAyah?.(sNo,aNo)?.length?`<button type="button" class="ayah-action-btn" data-rk-dawabit="${aNo}" title="ضوابط المتشابهات للآية دي من الكتب">📌 ضابط</button>`:''}
+      ${(window.RAFIQ_KNOW?.hasAyahKnowledge?.(sNo,aNo) ?? window.RAFIQ_KNOW?.itemsForAyah?.(sNo,aNo)?.length)?`<button type="button" class="ayah-action-btn" data-rk-dawabit="${aNo}" title="ضوابط المتشابهات والربط للآية دي">📌 ضابط</button>`:''}
       ${window.RAFIQ_WARSH?.ayahHasDiff?.(sNo,aNo)?`<button type="button" class="ayah-action-btn" data-warsh-listen="${aNo}" title="اسمع الفرق بين حفص وورش في الآية دي">🎧 اسمع الفرق</button>`:''}
     `;
     bar.removeAttribute('hidden');
@@ -775,6 +775,8 @@
     // سطر أقصر بكتير من باقي السطور (بيحصل في النص الاحتياطي): يتوسّط بدل ما الفراغات بين كلماته تكبر
     lines.forEach((l,i)=>l.classList.toggle('fit-loose',!l.classList.contains('is-centered') && widths[i]<target*0.86));
     wrap.dataset.fitSize=String(size);
+    // لو فيه خط لسه بيتحمّل (الجهاز بطيء): القياس ده مؤقت — نعيده لما الخطوط تخلص (loadingdone ساعات بيفوت لو التحميل بدأ قبل ما نسمع)
+    if(document.fonts?.status==='loading' && !fitPageLines._waiting){fitPageLines._waiting=true;document.fonts.ready.then(()=>{fitPageLines._waiting=false;scheduleFit();});}
     return size;
   }
   let fitRaf=0;
@@ -804,8 +806,20 @@
     const cachedMemFont=fontState.get(pageNo);
     const warnEl=$('#mushafFontWarning');
 
-    // Render immediately (QPC V2 if already in memory, otherwise Unicode layout first while font loads)
-    box.innerHTML=buildPageHtml(pageNo,cachedMemFont?.status==='loaded'?cachedMemFont:null);
+    // 29/11 سرعة: من غير «قفزة» — لو خط الصفحة مش في الذاكرة، نستنى شوية صغيرة (غالبًا جاي من الكاش) وإحنا عارضين هيكل الصفحة،
+    // فتطلع بخطها الصح من أول مرة. لو اتأخر (أول مرة أونلاين) نعرض النص الاحتياطي ونبدّل بهدوء من غير ما ارتفاع الصفحة يتغيّر.
+    let firstFont=cachedMemFont?.status==='loaded'?cachedMemFont:null, fontDone=Boolean(firstFont);
+    const keepH=box.querySelector('.mushaf-page-lines')?box.offsetHeight:0;
+    if(keepH)box.style.minHeight=keepH+'px';
+    if(!firstFont && !opts.forceFont){
+      if(!keepH)box.innerHTML=mushafSkeletonHtml();
+      box.classList.add('is-page-loading');
+      const quick=await Promise.race([ensurePageFont(pageNo),new Promise(r=>setTimeout(()=>r(null),navigator.onLine===false?60:280))]); // من غير نت: الخط يا في الكاش (بيرجع فورًا) يا مش هييجي — مانستناش
+      if(seq!==renderSeq)return;
+      if(quick?.ok){firstFont=quick;fontDone=true;}
+    }
+    box.classList.remove('is-page-loading');
+    box.innerHTML=buildPageHtml(pageNo,firstFont);
     fitPageLines(box);
     wirePageInteractions(box);
     annotatePageGharib(pageNo,box,seq);
@@ -819,12 +833,14 @@
       box.classList.add(opts.direction==='next'?'page-flip-next':'page-flip-prev');
     }
 
-    if(!cachedMemFont || cachedMemFont.status!=='loaded' || opts.forceFont){
+    if(!fontDone || opts.forceFont){
       const res=await ensurePageFont(pageNo,{force:Boolean(opts.forceFont)});
       if(seq!==renderSeq)return;
       if(res.ok){
         if(warnEl)warnEl.hidden=true;
+        const hNow=box.offsetHeight; box.style.minHeight=hNow+'px';
         box.innerHTML=buildPageHtml(pageNo,res);
+        box.querySelector('.mushaf-page-lines')?.classList.add('qpc-swap-in');
         fitPageLines(box);
         wirePageInteractions(box);
         annotatePageGharib(pageNo,box,seq);
@@ -841,7 +857,11 @@
       const firstSel=box.querySelector(`.mushaf-ayah[data-surah="${selectedSurah}"][data-ayah="${selectedAyah}"]`);
       if(firstSel)showAyahBar(getSurah(selectedSurah),selectedAyah,firstSel);
     }
+    requestAnimationFrame(()=>{if(seq===renderSeq)box.style.minHeight='';});
     window.dispatchEvent(new CustomEvent('rafiq-mushaf-page-rendered',{detail:{page:pageNo,surahs:surahIds}}));
+  }
+  function mushafSkeletonHtml(){
+    return `<div class="mushaf-skeleton" aria-busy="true" aria-label="جارٍ تجهيز الصفحة">${Array.from({length:15},(_,i)=>`<i style="width:${i===14?62:100}%"></i>`).join('')}</div>`;
   }
 
   function goToPage(p,{surah=0,ayah=0,range=null,scroll=false,direction=null}={}){
@@ -1040,17 +1060,20 @@
     box.innerHTML=`<section class="ayah-detail quranpedia-direct-card"><div class="source-kicker">${esc(title)}</div><div class="source-content">${paragraphs}</div><div class="quranpedia-source-note">المصدر: ${bookLabel}</div>${sourceLinks(s,a,book)}</section>`;
   }
 
+  let studySeq=0;
   async function renderStudyBody(s,v){
-    const tab=studyTab;
-    await renderStudyBodyInner(s,v);
+    const tab=studyTab, my=++studySeq;
+    await renderStudyBodyInner(s,v,()=>my!==studySeq);
+    if(my!==studySeq)return;  // اتغيّر التبويب/الآية وإحنا بنحمّل
     // المعرفة في سياقها: ضوابط المتشابهات (نظرة عامة) وأحكام الآية + «اسمع الحكم» (التجويد) — مقفولة لحد ما تتفتح
     if(tab===studyTab) window.RAFIQ_KNOW?.decorateStudy?.($('#ayahStudyInner'),tab,Number(s.s),Number(v.a));
   }
-  async function renderStudyBodyInner(s,v){
+  async function renderStudyBodyInner(s,v,stale=()=>false){
     const box=$('#ayahStudyInner');if(!box)return;
     if(studyTab==='tajweed'){
       loading(box,'جارٍ تجهيز التجويد المعلَّم…');
       const data=await getAuthoritativeTajweed(s.s,v.a);
+      if(stale())return;
       if(data?.html){renderTajweed(box,data,v);return;}
       box.innerHTML=`<section class="ayah-detail"><h4>التجويد</h4><p>تعذر تحميل النص التجويدي المعلَّم حاليًا. لن نعرض تحليلًا تقديريًا بدل المصدر المرجعي.</p><div class="source-badges"><a href="https://alquran.cloud/tajweed-guide" target="_blank" rel="noopener noreferrer">دليل التجويد من Al Quran Cloud</a></div></section>`;
       return;
@@ -1065,6 +1088,7 @@
         ]),
         CONTENT?.studyPackStatus?.()
       ]);
+      if(stale())return;  // ماتكتبش «نظرة عامة» فوق تبويب تاني اتفتح وإحنا مستنيين النت
       const defs=[[TAFSIR_BOOK,'التفسير الميسر'],[MEANINGS_BOOK,'معاني الكلمات'],[ASBAB_BOOK,'سبب النزول']];
       box.innerHTML=`<div class="ayah-detail-grid">${items.map((data,i)=>{
         const [book,title]=defs[i];
