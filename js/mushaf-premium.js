@@ -354,6 +354,7 @@
       <button type="button" class="ayah-action-btn" data-mark="${aNo}"><span class="ayah-ico" data-ico="${isMarked?'pinned':'pin'}"></span> حفظ الموضع</button>
       <button type="button" class="ayah-action-btn" data-share="${aNo}"><span class="ayah-ico" data-ico="share"></span> مشاركة</button>
       <button type="button" class="ayah-action-btn" data-voice-recite="${aNo}" title="سمّع بصوتك من الآية دي لآخر الصفحة">🎙 سمّع بصوتك</button>
+      ${window.RAFIQ_KNOW?.itemsForAyah?.(sNo,aNo)?.length?`<button type="button" class="ayah-action-btn" data-rk-dawabit="${aNo}" title="ضوابط المتشابهات للآية دي من الكتب">📌 ضابط</button>`:''}
       ${window.RAFIQ_WARSH?.ayahHasDiff?.(sNo,aNo)?`<button type="button" class="ayah-action-btn" data-warsh-listen="${aNo}" title="اسمع الفرق بين حفص وورش في الآية دي">🎧 اسمع الفرق</button>`:''}
     `;
     bar.removeAttribute('hidden');
@@ -366,6 +367,7 @@
     bar.querySelector('[data-study]').onclick=()=>openStudy(sNo,aNo);
     bar.querySelector('[data-share]').onclick=()=>shareAyah(sNo,aNo);
     bar.querySelector('[data-voice-recite]').onclick=()=>openVoiceRecite({s:sNo,a:aNo});
+    const rk=bar.querySelector('[data-rk-dawabit]'); if(rk) rk.onclick=e=>{e.stopPropagation();window.RAFIQ_KNOW.openAyah(sNo,aNo);};
     const wl=bar.querySelector('[data-warsh-listen]'); if(wl) wl.onclick=e=>{e.stopPropagation();window.RAFIQ_WARSH.showAyahDiff(sNo,aNo,wl);};
     const markBtn=bar.querySelector('[data-mark]');
     if(markBtn) markBtn.onclick=()=>{
@@ -1039,6 +1041,12 @@
   }
 
   async function renderStudyBody(s,v){
+    const tab=studyTab;
+    await renderStudyBodyInner(s,v);
+    // المعرفة في سياقها: ضوابط المتشابهات (نظرة عامة) وأحكام الآية + «اسمع الحكم» (التجويد) — مقفولة لحد ما تتفتح
+    if(tab===studyTab) window.RAFIQ_KNOW?.decorateStudy?.($('#ayahStudyInner'),tab,Number(s.s),Number(v.a));
+  }
+  async function renderStudyBodyInner(s,v){
     const box=$('#ayahStudyInner');if(!box)return;
     if(studyTab==='tajweed'){
       loading(box,'جارٍ تجهيز التجويد المعلَّم…');

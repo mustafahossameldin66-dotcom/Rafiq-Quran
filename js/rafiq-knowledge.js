@@ -1,0 +1,392 @@
+/* رفيق القرآن — المعرفة في سياقها (29 نوفمبر):
+   ضوابط المتشابهات من الكتب + أحكام التجويد (حفص) + «اسمع الحكم» + أصول ورش من «الدرر اللوامع» + اختبار قصير.
+   كل النصوص منقولة من مصادرها (data/knowledge، data/tajweed) — التطبيق مش بيطلّع أحكام من عنده.
+   هادي: علامة واحدة (خط منقّط خفيف تحت كلمات الضابط)، وكل حاجة مقفولة لحد ما تفتحها. */
+(() => {
+  'use strict';
+  const BASE = 'data/knowledge/';
+  const BADGE = 'لسه محتاج مراجعة شيخ مُجاز';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const getJSON = async url => { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  const surahName = s => (window.RAFIQ_API?.quran || window.RAFIQ_QURAN || []).find?.(x => Number(x.s) === Number(s))?.name || '';
+
+  /* ── data ── */
+  let idx = null, idxP = null;
+  const files = {};
+  function loadIndex() {
+    if (idx) return Promise.resolve(idx);
+    idxP = idxP || getJSON(BASE + 'index.json').then(d => (idx = d)).catch(e => { idxP = null; throw e; });
+    return idxP;
+  }
+  async function file(key) {
+    await loadIndex();
+    if (!files[key]) {
+      const f = idx.files[key];
+      files[key] = getJSON(BASE + f.file + '?v=' + f.v).catch(e => { delete files[key]; throw e; });
+    }
+    return files[key];
+  }
+  let tajP = null; const tajJuz = {};
+  const tajRules = () => (tajP = tajP || getJSON('data/tajweed/rules.json').catch(e => { tajP = null; throw e; }));
+  async function tajForAyah(s, a) {
+    const r = await tajRules();
+    const j = window.RAFIQ_QURAN_INDEX?.juzForAyah?.(s, a) || 1;
+    const f = r.files[j]; if (!f) return [];
+    tajJuz[j] = tajJuz[j] || getJSON('data/tajweed/' + f.file + '?v=' + f.v).catch(e => { delete tajJuz[j]; throw e; });
+    const d = await tajJuz[j];
+    return d[`${s}:${a}`] || [];
+  }
+  const mutForAyah = (s, a) => (idx?.mut?.[`${s}:${a}`] || []);
+  function itemsForAyah(s, a) { const seen = new Set(); return mutForAyah(s, a).map(e => e[0]).filter(id => !seen.has(id) && seen.add(id)); }
+  const cmp = (x, y) => (x.s - y.s) || (x.a - y.a);
+  function itemsForRange(start, end) {
+    if (!idx) return [];
+    const out = []; const seen = new Set();
+    for (const k of Object.keys(idx.mut)) {
+      const [s, a] = k.split(':').map(Number);
+      if (cmp({ s, a }, start) < 0 || cmp({ s, a }, end) > 0) continue;
+      for (const e of idx.mut[k]) if (!seen.has(e[0])) { seen.add(e[0]); out.push({ id: e[0], s, a }); }
+    }
+    return out.sort((x, y) => cmp(x, y));
+  }
+
+  /* ── sheet (bottom sheet + زرار الرجوع يقفلها) ── */
+  let sheetHist = false;
+  function closeSheet(fromBack) {
+    stopAudio();
+    const el = document.getElementById('rkSheet'); if (!el) return;
+    el.remove();
+    if (sheetHist && !fromBack) { sheetHist = false; window.removeEventListener('popstate', onSheetBack); try { if (history.state?.rkSheet) history.back(); } catch {} }
+  }
+  function onSheetBack() { sheetHist = false; closeSheet(true); }
+  function sheet(title, html, { kicker = '' } = {}) {
+    stopAudio();
+    let el = document.getElementById('rkSheet');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'rkSheet'; el.className = 'rk-sheet';
+      el.innerHTML = '<div class="rk-sheet-backdrop"></div><div class="rk-sheet-card" role="dialog" aria-modal="true"><div class="rk-sheet-head"><div><small class="rk-kicker"></small><h3 class="rk-title"></h3></div><button type="button" class="rk-close" aria-label="قفل">✕</button></div><div class="rk-body"></div></div>';
+      document.body.appendChild(el);
+      el.querySelector('.rk-close').onclick = () => closeSheet();
+      el.querySelector('.rk-sheet-backdrop').onclick = () => closeSheet();
+      if (!sheetHist) { try { history.pushState({ rkSheet: 1 }, ''); sheetHist = true; window.addEventListener('popstate', onSheetBack, { once: true }); } catch {} }
+    }
+    el.querySelector('.rk-kicker').textContent = kicker;
+    el.querySelector('.rk-title').textContent = title;
+    const body = el.querySelector('.rk-body'); body.innerHTML = html; body.scrollTop = 0;
+    wire(body);
+    return body;
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('rkSheet')) closeSheet(); });
+
+  /* ── shared bits ── */
+  const posChip = (p, cur) => {
+    const [s, a] = String(p.ref).split(':');
+    const here = cur && cur === p.ref;
+    return `<button type="button" class="rk-pos${here ? ' is-here' : ''}" data-rk-go="${esc(p.ref)}"${p.words ? ` data-rk-w="${esc(p.words.join('-'))}"` : ''}>${esc(p.surah || p.surah_name || surahName(s))} ${esc(a)}${p.page ? ` · ص ${esc(p.page)}` : ''}${here ? ' · هنا' : ''}</button>`;
+  };
+  const srcLink = (s) => s?.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || 'المصدر')}</a>` : esc(s?.name || '');
+  const reviewTag = '<span class="rk-tag rk-review">قيد المراجعة</span>';
+  function sourcesHtml(item) {
+    const out = [];
+    for (const s of item.sources || []) {
+      const fb = /facebook/.test(String(s.url || '')) || /secondhand/.test(String(s.type || ''));
+      let line = fb ? `منقول عن ${srcLink({ ...s, name: String(s.name || '').replace(/^منقول\s*(عن)?\s*/, '') || 'منشور'})}` : srcLink(s);
+      if (s.locator) line += ` — ${esc(s.locator)}`;
+      if (s.unnamed) line += ' <span class="rk-tag">المصدر غير منسوب لمؤلف</span>';
+      let extra = '';
+      if (Array.isArray(s.verses) && s.verses.length) extra += `<div class="rk-verses">${s.verses.map(v => `<p>${v.n ? `<small>${esc(v.n)}</small> ` : ''}${esc(v.text)}</p>`).join('')}</div>`;
+      if (s.quote) extra += `<blockquote class="rk-quote">${esc(s.quote)}</blockquote>`;
+      out.push(`<li>${line}${extra}</li>`);
+    }
+    return out.length ? `<ul class="rk-sources">${out.join('')}</ul>` : '';
+  }
+  function itemHtml(it, cur) {
+    const tags = [it.unsourced ? '<span class="rk-tag">المصدر غير منسوب لمؤلف</span>' : '', it.review ? reviewTag : ''].join('');
+    return `<article class="rk-item" data-rk-item="${esc(it.id)}">
+      ${tags ? `<div class="rk-tags">${tags}</div>` : ''}
+      ${it.mnemonic ? `<p class="rk-mnemonic"><b>التذكرة:</b> ${esc(it.mnemonic)}</p>` : ''}
+      ${it.rule ? `<p class="rk-rule">${esc(it.rule)}</p>` : ''}
+      ${(it.variants || []).map(v => `<div class="rk-variant"><p class="rk-variant-label">«${esc(v.label)}»${v.count != null ? ` <small>(${esc(v.count)} ${v.count === 1 ? 'موضع' : 'مواضع'})</small>` : ''}</p><div class="rk-positions">${(v.positions || []).map(p => posChip(p, cur)).join('')}</div></div>`).join('')}
+      ${it.note ? `<p class="rk-note">${esc(it.note)}</p>` : ''}
+      <details class="rk-src-box"><summary>المصدر</summary>${sourcesHtml(it)}</details>
+    </article>`;
+  }
+
+  /* ── ضوابط المتشابهات ── */
+  async function openItems(ids, { cur = '', title = 'ضوابط المتشابهات' } = {}) {
+    const body = sheet(title, '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'من كتب المتشابهات' });
+    try {
+      const { items } = await file('mutashabihat');
+      const list = ids.map(id => items[id]).filter(Boolean);
+      body.innerHTML = (list.length === 1 ? `<h4 class="rk-item-title">${esc(list[0].title)}</h4>${itemHtml(list[0], cur)}` :
+        list.map((it, i) => `<details class="rk-fold"${i === 0 && list.length <= 1 ? ' open' : ''}><summary>${esc(it.title)}</summary>${itemHtml(it, cur)}</details>`).join('')) +
+        `<p class="rk-foot">الضوابط منقولة من مصادرها والعدد محسوب من نص المصحف · ⚠ ${BADGE}</p>
+        <div class="rk-actions"><button type="button" class="btn" data-rk-quiz="mut">🧠 اختبر نفسك (10 أسئلة)</button></div>`;
+      wire(body);
+    } catch { body.innerHTML = offlineMsg(); }
+  }
+  const openAyah = (s, a) => openItems(itemsForAyah(s, a), { cur: `${s}:${a}`, title: `ضوابط ${surahName(s)} ${a}` });
+  async function openLibrary() {
+    const body = sheet('ضوابط المتشابهات من الكتب', '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'السخاوي · الكرماني · الزركشي وغيرهم' });
+    try {
+      const { items } = await file('mutashabihat');
+      const list = Object.values(items);
+      body.innerHTML = `<input type="search" class="rk-search" placeholder="ابحث بكلمة أو سورة…" aria-label="بحث في الضوابط">
+        <div class="rk-lib">${list.map(it => `<button type="button" class="rk-lib-row" data-rk-open="${esc(it.id)}" data-q="${esc((it.title + ' ' + (it.variants || []).map(v => v.label).join(' ')).replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, ''))}">${esc(it.title)}</button>`).join('')}</div>
+        <div class="rk-actions"><button type="button" class="btn" data-rk-quiz="mut">🧠 اختبر نفسك (10 أسئلة)</button></div>
+        <p class="rk-foot">⚠ ${BADGE}</p>`;
+      const inp = body.querySelector('.rk-search');
+      inp.oninput = () => { const q = inp.value.trim().replace(/[\u064B-\u065F\u0670]/g, ''); body.querySelectorAll('.rk-lib-row').forEach(b => { b.hidden = q && !b.dataset.q.includes(q); }); };
+      wire(body);
+    } catch { body.innerHTML = offlineMsg(); }
+  }
+
+  /* ── أحكام التجويد (حفص) + «اسمع الحكم» ── */
+  let audio = null, stopTimer = null;
+  function stopAudio() { clearInterval(stopTimer); stopTimer = null; if (audio) { try { audio.pause(); } catch {} audio = null; } document.querySelectorAll('.rk-play.is-playing').forEach(b => { b.classList.remove('is-playing'); b.textContent = '▶ اسمع'; }); }
+  async function playClip(btn, ex) {
+    const status = btn.closest('.rk-ex')?.querySelector('.rk-ex-status');
+    const say = t => { if (status) status.textContent = t; };
+    if (btn.classList.contains('is-playing')) { stopAudio(); return; }
+    stopAudio();
+    if (navigator.onLine === false) { say('الصوت محتاج نت'); return; }
+    const r = await tajRules();
+    const pad = r.audio?.padMs ?? 150;
+    const url = String(r.audio.url).replace('SSSAAA', String(ex.s).padStart(3, '0') + String(ex.a).padStart(3, '0'));
+    const a = new Audio(); audio = a; a.preload = 'auto'; a.src = url;
+    const startS = Math.max(0, (ex.clip[0] - pad) / 1000), endS = (ex.clip[1] + pad) / 1000;
+    btn.classList.add('is-playing'); btn.textContent = '■ إيقاف'; say('');
+    a.addEventListener('error', () => { if (audio === a) { stopAudio(); say('التسجيل ده مش متاح دلوقتي'); } });
+    a.addEventListener('loadedmetadata', () => { try { a.currentTime = startS; } catch {} });
+    if (a.readyState >= 1) { try { a.currentTime = startS; } catch {} }
+    a.dataset && (a.dataset.rkEnd = String(endS));
+    a.addEventListener('ended', () => { if (audio === a) stopAudio(); });
+    stopTimer = setInterval(() => { if (audio !== a) return; if (a.currentTime >= endS) stopAudio(); }, 40);
+    try { await a.play(); } catch { if (audio === a) { stopAudio(); say('التسجيل ده مش متاح دلوقتي'); } }
+  }
+  const tuhfaHtml = r => (r.tuhfa || []).length ? `<div class="rk-verses rk-tuhfa"><small>من تحفة الأطفال</small>${r.tuhfa.map(v => `<p><small>${esc(v.n)}</small> ${esc(v.shatr1)} … ${esc(v.shatr2)}</p>`).join('')}</div>` : '';
+  async function openRule(id) {
+    const body = sheet('أحكام التجويد', '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'حفص عن عاصم' });
+    try {
+      const r = await tajRules();
+      const rule = r.rules.find(x => x.id === id);
+      if (!rule) { body.innerHTML = '<p class="rk-muted">الحكم ده مش موجود.</p>'; return; }
+      const exs = rule.examples || [];
+      body.closest('.rk-sheet-card').querySelector('.rk-title').textContent = rule.name;
+      body.innerHTML = `<p class="rk-kick2">${esc(rule.group || '')}</p>
+        ${rule.summary ? `<p class="rk-rule">${esc(rule.summary)}</p>` : ''}
+        ${rule.letters ? `<p><b>الحروف:</b> ${esc(rule.letters)}</p>` : ''}
+        ${rule.mnemonic ? `<p class="rk-mnemonic"><b>الرمز:</b> ${esc(rule.mnemonic)}</p>` : ''}
+        ${tuhfaHtml(rule)}
+        ${rule.jazariyya ? `<div class="rk-verses"><small>من الجزرية</small>${[].concat(rule.jazariyya).map(v => `<p>${esc(typeof v === 'string' ? v : (v.text || ((v.shatr1 || '') + ' … ' + (v.shatr2 || ''))))}</p>`).join('')}</div>` : ''}
+        <section class="rk-examples" aria-label="اسمع الحكم"><h4>🎧 اسمع الحكم</h4>
+        ${exs.length ? exs.map((e, i) => `<div class="rk-ex"><span class="rk-ex-word">${esc(e.text)}</span><button type="button" class="rk-pos" data-rk-go="${e.s}:${e.a}" data-rk-w="${e.w}-${e.w2 || e.w}">${esc(surahName(e.s))} ${e.a}${e.page ? ` · ص ${e.page}` : ''}</button><button type="button" class="rk-play" data-rk-ex="${i}">▶ اسمع</button><small class="rk-ex-status" role="status"></small></div>`).join('')
+          : '<p class="rk-muted">مفيش أمثلة موسومة من المصدر للحكم ده لسه — بنعرض التعريف والأبيات بس.</p>'}
+        ${exs.length ? `<p class="rk-foot">الصوت: ${esc(r.audio?.name || '')} · مقطع الكلمة بس (أونلاين)</p>` : ''}</section>
+        <details class="rk-src-box"><summary>المصدر</summary><ul class="rk-sources"><li>${srcLink(rule.source)}</li><li>الأمثلة من وسوم ${srcLink(r.tags)} (${esc(r.tags?.license || '')}) — ${esc(r.tags?.note || '')}</li><li>توقيت الكلمات: ${esc(r.audio?.segments || '')}</li></ul></details>
+        <p class="rk-foot">⚠ ${BADGE}</p>
+        <div class="rk-actions"><button type="button" class="btn" data-rk-tajlib>كل الأحكام</button><button type="button" class="btn" data-rk-quiz="taj">🧠 اختبار تجويد</button></div>`;
+      wire(body);
+      body.querySelectorAll('[data-rk-ex]').forEach(b => { b.onclick = e => { e.stopPropagation(); playClip(b, exs[Number(b.dataset.rkEx)]); }; });
+    } catch { body.innerHTML = offlineMsg(); }
+  }
+  async function openTajweedLibrary() {
+    const body = sheet('مكتبة التجويد', '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'تحفة الأطفال · الجزرية · التمهيد' });
+    try {
+      const [r, t] = await Promise.all([tajRules(), file('tajweed')]);
+      const groups = {}; r.rules.forEach(x => (groups[x.group] = groups[x.group] || []).push(x));
+      const vv = vs => `<div class="rk-verses">${(vs || []).map(v => `<p>${v.n ? `<small>${esc(v.n)}</small> ` : ''}${esc(v.text)}</p>`).join('')}</div>`;
+      const mk = t.makharij, sf = t.sifat, ra = t.ra, la = t.lahn;
+      body.innerHTML = `
+        <details class="rk-fold" open><summary>الأحكام (تحفة الأطفال) — ${r.rules.length}</summary>${Object.entries(groups).map(([g, rs]) => `<p class="rk-kick2">${esc(g)}</p><div class="rk-chips">${rs.map(x => `<button type="button" class="rk-chip" data-rk-rule="${esc(x.id)}">${esc(x.name)}${x.examples?.length ? ' 🎧' : ''}</button>`).join('')}</div>`).join('')}</details>
+        <details class="rk-fold"><summary>مخارج الحروف (الجزرية)</summary>${vv(mk.verses)}${reviewTag} <small class="rk-muted">${esc(t.review.makharij)}</small>
+          <ul class="rk-list">${mk.items.map(m => `<li><b>${esc(m.makhraj || m.area)}</b>: ${esc((m.letters || []).join(' '))}${m.verse ? `<div class="rk-verses"><p>${esc(m.verse)}</p></div>` : ''}</li>`).join('')}</ul><p class="rk-foot">${srcLink(mk.source)}</p></details>
+        <details class="rk-fold"><summary>صفات الحروف (الجزرية)</summary>${vv(sf.verses)}
+          <ul class="rk-list">${sf.items.map(x => `<li><b>${esc(x.sifa)}</b>${x.letters_mnemonic ? ` — «${esc(x.letters_mnemonic)}»` : ''}${x.opposite ? ` · ضدها: ${esc(x.opposite)}` : ''}</li>`).join('')}</ul>
+          <details class="rk-fold"><summary>جدول صفات كل حرف ${reviewTag}</summary><table class="rk-table"><tbody>${Object.entries(sf.letter_sifat || {}).map(([l, ss]) => `<tr><th>${esc(l)}</th><td>${esc(ss.join('، '))}</td></tr>`).join('')}</tbody></table></details><p class="rk-foot">${srcLink(sf.source)}</p></details>
+        <details class="rk-fold"><summary>${esc(ra.title || 'الراءات')}</summary>${vv(ra.jazariyya?.verses)}<p class="rk-foot">${srcLink(ra.jazariyya?.source)}</p>
+          ${(ra.sharh || []).map(sh => `<div class="rk-sharh">${reviewTag}<p class="rk-foot">${srcLink(sh.source)}</p>${(sh.quotes || []).map(q => `<blockquote class="rk-quote">${esc(q)}</blockquote>`).join('')}</div>`).join('')}
+          ${(ra.examples || []).length ? `<p class="rk-kick2">مواضع من المصحف</p>${ra.examples.map(e => `<div class="rk-variant"><p class="rk-variant-label">«${esc(e.word)}» <small>(${esc(e.count)})</small></p><div class="rk-positions">${(e.positions || []).slice(0, 12).map(p => posChip(p)).join('')}</div></div>`).join('')}` : ''}</details>
+        <details class="rk-fold"><summary>${esc(la.title)}</summary><p class="rk-foot">${srcLink(la.source)}</p>${(la.quotes || []).map(q => `<blockquote class="rk-quote">${esc(q)}</blockquote>`).join('')}
+          ${(la.examples_from_source || []).map(e => `<div class="rk-variant"><p class="rk-variant-label">${esc(e.type)}: ${esc(e.desc)}</p><div class="rk-positions">${(e.positions || []).map(p => posChip(p)).join('')}</div></div>`).join('')}
+          ${(la.khafi_list || []).length ? `<p><b>من أمثلة اللحن الخفي:</b> ${esc(la.khafi_list.join('، '))}</p>` : ''}</details>
+        <details class="rk-fold"><summary>أبواب الجزرية — ${t.jazariyya_sections.length}</summary>${t.jazariyya_sections.map(sec => `<details class="rk-fold"><summary>${esc(sec.section)}</summary>${vv(sec.verses)}</details>`).join('')}</details>
+        <p class="rk-foot">النصوص منقولة حرفيًا من مصادرها · ⚠ ${BADGE}</p>
+        <div class="rk-actions"><button type="button" class="btn" data-rk-quiz="taj">🧠 اختبار تجويد (10 أسئلة)</button></div>`;
+      wire(body);
+    } catch { body.innerHTML = offlineMsg(); }
+  }
+
+  /* ── أصول ورش من «الدرر اللوامع» (نص حرفي بس) ── */
+  async function openWarshUsul() {
+    const body = sheet('أصول ورش من الدرر اللوامع', '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: 'ابن بري — نص المنظومة كما هو' });
+    try {
+      const w = await file('warshUsul');
+      body.innerHTML = `<p class="rk-muted">${esc(w.policy || 'أبيات المنظومة كما هي، من غير شرح من التطبيق.')}</p>
+        ${w.sections.map(sec => `<details class="rk-fold"><summary>${esc(sec.section)}</summary>
+          <div class="rk-verses">${(sec.verses || []).map(v => `<p>${esc(v.text)}</p>`).join('')}</div>
+          ${(sec.words_named_in_poem || []).map(wd => `<div class="rk-variant"><p class="rk-variant-label">«${esc(wd.word_named_in_poem)}» <small>— ذكرها الناظم · مواضعها في نص حفص (${esc(wd.count_in_hafs_text ?? wd.positions?.length ?? 0)})</small></p><div class="rk-positions">${(wd.positions || []).slice(0, 12).map(p => posChip(p)).join('')}${(wd.positions || []).length > 12 ? `<small class="rk-muted">+${wd.positions.length - 12}</small>` : ''}</div></div>`).join('')}
+          <p class="rk-foot">${srcLink(sec.source)}</p></details>`).join('')}
+        <p class="rk-foot">⚠ ${BADGE}</p>`;
+      wire(body);
+    } catch { body.innerHTML = offlineMsg(); }
+  }
+
+  /* ── الاختبار (10 أسئلة) ── */
+  const GROUPS = { complete_ayah: 'أكمل الآية واذكر السورة', which_surah: 'في أي سورة؟', true_false: 'صح ولا غلط', complete_verse: 'أكمل البيت', ruling: 'ما حكم…؟', decode: 'فك الرمز' };
+  const POOLS = { mut: ['complete_ayah', 'which_surah', 'true_false', 'decode'], taj: ['ruling', 'complete_verse'] };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  async function openQuiz(pool = 'all', group = '') {
+    const body = sheet('اختبر نفسك', '<p class="rk-muted">جارٍ التحميل…</p>', { kicker: '10 أسئلة · المصدر تحت كل إجابة' });
+    let qz; try { qz = await file('quizzes'); } catch { body.innerHTML = offlineMsg(); return; }
+    const allowed = POOLS[pool] || Object.keys(GROUPS);
+    const counts = {}; qz.questions.forEach(q => { counts[q.group] = (counts[q.group] || 0) + 1; });
+    if (!group) {
+      body.innerHTML = `<p class="rk-muted">اختار نوع الأسئلة:</p><div class="rk-chips">${allowed.filter(g => counts[g]).map(g => `<button type="button" class="rk-chip" data-rk-qg="${g}">${esc(GROUPS[g])} <small>(${counts[g]})</small></button>`).join('')}<button type="button" class="rk-chip" data-rk-qg="*">خليط</button></div>`;
+      body.querySelectorAll('[data-rk-qg]').forEach(b => { b.onclick = () => openQuiz(pool, b.dataset.rkQg); });
+      return;
+    }
+    const groupsUsed = group === '*' ? allowed : [group];
+    const qs = shuffle(qz.questions.filter(q => groupsUsed.includes(q.group))).slice(0, 10);
+    let i = 0, score = 0;
+    const srcOf = q => [].concat(q.source || []).map(s => srcLink(s) + (s.locator ? ` — ${esc(s.locator)}` : '') + (s.quality && /غير مسمى/.test(s.quality) ? ' <span class="rk-tag">المصدر غير منسوب لمؤلف</span>' : '')).join('<br>');
+    const show = () => {
+      if (i >= qs.length) {
+        body.innerHTML = `<div class="rk-quiz-done"><p class="rk-score">${score} / ${qs.length}</p><p class="rk-muted">${score === qs.length ? 'كله صح، ما شاء الله.' : 'راجع اللي فاتك وجرّب تاني وقت ما تحب.'}</p><div class="rk-actions"><button type="button" class="btn primary" data-rk-again>جولة تانية</button><button type="button" class="btn" data-rk-types>نوع تاني</button></div></div>`;
+        body.querySelector('[data-rk-again]').onclick = () => openQuiz(pool, group);
+        body.querySelector('[data-rk-types]').onclick = () => openQuiz(pool);
+        return;
+      }
+      const q = qs[i];
+      const choices = Array.isArray(q.choices) && q.choices.length ? shuffle(q.choices.slice()) : null;
+      body.innerHTML = `<p class="rk-kick2">سؤال ${i + 1} من ${qs.length} · ${esc(GROUPS[q.group] || '')}</p>
+        <p class="rk-q">${esc(q.prompt).replace(/\n/g, '<br>')}</p>
+        ${choices ? `<div class="rk-choices">${choices.map(c => `<button type="button" class="rk-choice" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : '<div class="rk-actions"><button type="button" class="btn" data-rk-reveal>اظهر الإجابة</button></div>'}
+        <div class="rk-answer" hidden><p><b>الإجابة:</b> ${esc(q.answer)}</p>${q.review ? reviewTag : ''}<p class="rk-foot">المصدر: ${srcOf(q)}</p>
+          ${(q.positions || []).length ? `<div class="rk-positions">${q.positions.map(p => posChip(p)).join('')}</div>` : ''}
+          <div class="rk-actions">${choices ? '' : '<button type="button" class="btn" data-self="1">عرفتها ✓</button><button type="button" class="btn" data-self="0">لأ</button>'}<button type="button" class="btn primary" data-rk-next${choices ? '' : ' hidden'}>التالي ←</button></div></div>`;
+      const ans = body.querySelector('.rk-answer');
+      const next = body.querySelector('[data-rk-next]');
+      next.onclick = () => { i++; show(); };
+      body.querySelectorAll('.rk-choice').forEach(b => { b.onclick = () => {
+        if (!ans.hidden) return;
+        const ok = b.dataset.c === q.answer; if (ok) score++;
+        body.querySelectorAll('.rk-choice').forEach(x => { x.disabled = true; if (x.dataset.c === q.answer) x.classList.add('is-right'); });
+        if (!ok) b.classList.add('is-wrong');
+        ans.hidden = false;
+      }; });
+      const rv = body.querySelector('[data-rk-reveal]'); if (rv) rv.onclick = () => { rv.hidden = true; ans.hidden = false; };
+      body.querySelectorAll('[data-self]').forEach(b => { b.onclick = () => { if (b.dataset.self === '1') score++; i++; show(); }; });
+      wire(body);
+    };
+    show();
+  }
+
+  function offlineMsg() { return `<p class="rk-muted">${navigator.onLine === false ? 'البيانات دي لسه ماتحمّلتش على الجهاز — افتحها مرة وإنت متوصل بالنت.' : 'تعذّر تحميل البيانات دلوقتي.'}</p>`; }
+
+  /* ── wiring: أي زرار جوه الشيت ── */
+  function wire(root) {
+    root.querySelectorAll('[data-rk-go]').forEach(b => { b.onclick = e => {
+      e.stopPropagation();
+      const [s, a] = b.dataset.rkGo.split(':').map(Number);
+      closeSheet();
+      if (document.body.dataset.view !== 'quran') (window.RAFIQ_APP?.go || window.RAFIQ_API?.go)?.('quran');
+      window.RAFIQ_MUSHAF?.goToAyah?.(s, a, { select: true, scroll: true });
+    }; });
+    root.querySelectorAll('[data-rk-open]').forEach(b => { b.onclick = () => openItems([b.dataset.rkOpen]); });
+    root.querySelectorAll('[data-rk-rule]').forEach(b => { b.onclick = () => openRule(b.dataset.rkRule); });
+    root.querySelectorAll('[data-rk-quiz]').forEach(b => { b.onclick = () => openQuiz(b.dataset.rkQuiz); });
+    root.querySelectorAll('[data-rk-tajlib]').forEach(b => { b.onclick = () => openTajweedLibrary(); });
+  }
+
+  /* ── في السياق: علامة على كلمات الضابط في صفحة المصحف ── */
+  function markPage() {
+    const box = document.getElementById('mushafVerses'); if (!box || !idx) return;
+    box.querySelectorAll('.mushaf-word.rk-mut').forEach(el => el.classList.remove('rk-mut'));
+    const seen = new Set();
+    box.querySelectorAll('.mushaf-ayah[data-surah][data-ayah]').forEach(el => {
+      const k = `${el.dataset.surah}:${el.dataset.ayah}`; if (seen.has(k)) return; seen.add(k);
+      for (const e of idx.mut[k] || []) {
+        if (e.length < 4) continue;
+        for (let w = e[2]; w <= e[3]; w++) box.querySelectorAll(`.mushaf-word[data-loc="${k}:${w}"]`).forEach(x => x.classList.add('rk-mut'));
+      }
+    });
+  }
+  function onPageTap(ev) {
+    const w = ev.target.closest?.('.mushaf-word.rk-mut'); if (!w) return;
+    const box = document.getElementById('mushafVerses');
+    if (box?.classList.contains('mask-mode')) return;
+    if (w.matches('.is-gharib-word,.is-red-mistake-word') || (window.RAFIQ_WARSH?.isOn?.() && w.matches('.warsh-farsh'))) return;
+    const [s, a] = w.dataset.loc.split(':').map(Number);
+    ev.preventDefault(); ev.stopPropagation();
+    openAyah(s, a);
+  }
+
+  /* ── في لوحة «دراسة الآية» ── */
+  async function decorateStudy(box, tab, s, a) {
+    if (!box) return;
+    box.querySelector('.rk-study')?.remove();
+    const wrap = document.createElement('section'); wrap.className = 'rk-study';
+    if (tab === 'overview') {
+      try { await loadIndex(); } catch { return; }
+      const ids = itemsForAyah(s, a); if (!ids.length) return;
+      const { items } = await file('mutashabihat').catch(() => ({ items: {} }));
+      wrap.innerHTML = `<details class="rk-fold"><summary>📌 ضوابط متشابهات في الآية دي (${ids.length})</summary>${ids.map(id => items[id] ? `<button type="button" class="rk-lib-row" data-rk-open-ayah="${esc(id)}">${esc(items[id].title)}</button>` : '').join('')}</details>`;
+      box.appendChild(wrap);
+      wrap.querySelectorAll('[data-rk-open-ayah]').forEach(b => { b.onclick = () => openItems([b.dataset.rkOpenAyah], { cur: `${s}:${a}` }); });
+      return;
+    }
+    if (tab === 'tajweed') {
+      let tags = [], r = null;
+      try { [r, tags] = await Promise.all([tajRules(), tajForAyah(s, a)]); } catch { tags = null; }
+      const words = window.RAFIQ_MUSHAF?.ayahWords?.(s, a) || [];
+      let html = '';
+      if (tags === null) html = `<p class="rk-muted">${navigator.onLine === false ? 'أحكام الآية لسه ماتحمّلتش على الجهاز.' : 'تعذّر تحميل أحكام الآية.'}</p>`;
+      else if (!tags.length) html = '<p class="rk-muted">مفيش أحكام موسومة للآية دي في المصدر.</p>';
+      else {
+        const by = new Map(); tags.forEach(([id, w]) => { if (!by.has(id)) by.set(id, []); if (!by.get(id).includes(w)) by.get(id).push(w); });
+        html = [...by].map(([id, ws]) => { const rule = r.rules.find(x => x.id === id); if (!rule) return ''; const v = rule.tuhfa?.[rule.tuhfa.length - 1];
+          return `<div class="rk-taj-row"><div><b>${esc(rule.name)}</b> <small class="rk-muted">في: ${esc(ws.slice(0, 4).map(w => words[w - 1] || '').filter(Boolean).join('، '))}</small>${v ? `<p class="rk-verse-line">${esc(v.shatr1)} … ${esc(v.shatr2)}</p>` : ''}</div><button type="button" class="rk-chip" data-rk-rule="${esc(id)}">${rule.examples?.length ? '🎧 اسمع الحكم' : 'الحكم'}</button></div>`; }).join('');
+      }
+      wrap.innerHTML = `<details class="rk-fold"><summary>أحكام الآية (تحفة الأطفال) + اسمع الحكم</summary>${html}<p class="rk-foot">الوسوم من cpfair/quran-tajweed (آلية، مش متراجعة) · ⚠ ${BADGE}</p><div class="rk-actions"><button type="button" class="btn" data-rk-tajlib>مكتبة التجويد</button><button type="button" class="btn" data-rk-quiz="taj">🧠 اختبار تجويد</button></div></details>`;
+      box.appendChild(wrap); wire(wrap);
+    }
+  }
+
+  /* ── «ضوابط الصفحة دي» قبل الحفظ الجديد في «النهارده» ── */
+  async function fillRange(el) {
+    if (!el) return;
+    const [a1, a2] = String(el.dataset.rkRange || '').split('-');
+    if (!a1 || !a2) return;
+    const [s1, y1] = a1.split(':').map(Number), [s2, y2] = a2.split(':').map(Number);
+    try { await loadIndex(); } catch { return; }
+    const list = itemsForRange({ s: s1, a: y1 }, { s: s2, a: y2 });
+    if (!list.length) { el.hidden = true; return; }
+    const { items } = await file('mutashabihat').catch(() => ({ items: {} }));
+    el.innerHTML = `<details class="rk-fold"><summary>📌 ضوابط الصفحة دي (${list.length})</summary>${list.map(x => items[x.id] ? `<button type="button" class="rk-lib-row" data-rk-open-at="${esc(x.id)}" data-at="${x.s}:${x.a}">${esc(items[x.id].title)} <small>· ${esc(surahName(x.s))} ${x.a}</small></button>` : '').join('')}</details>`;
+    el.hidden = false;
+    el.querySelectorAll('[data-rk-open-at]').forEach(b => { b.onclick = () => openItems([b.dataset.rkOpenAt], { cur: b.dataset.at }); });
+  }
+
+  /* ── لوحة ورش: «أصول ورش من الدرر اللوامع» ── */
+  function addWarshUsulEntry() {
+    const p = document.getElementById('warshPanel'); if (!p || p.querySelector('.rk-warsh-usul')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'action rk-warsh-usul'; b.textContent = '📜 أصول ورش من الدرر اللوامع';
+    b.onclick = () => openWarshUsul();
+    (p.querySelector('.warsh-about') || p.lastElementChild)?.before(b);
+  }
+
+  function bindTap() { const b = document.getElementById('mushafVerses'); if (b && !b.dataset.rkTap) { b.dataset.rkTap = '1'; b.addEventListener('click', onPageTap, true); } }
+  function init() {
+    loadIndex().then(markPage).catch(() => {});
+    window.addEventListener('rafiq-mushaf-page-rendered', () => { if (idx) markPage(); else loadIndex().then(markPage).catch(() => {}); addWarshUsulEntry(); });
+    window.addEventListener('rafiq-warsh-rendered', () => { markPage(); addWarshUsulEntry(); });
+    bindTap();
+    addWarshUsulEntry();
+  }
+  window.RAFIQ_KNOW = { loadIndex, mutForAyah, itemsForAyah, itemsForRange, openAyah, openItems, openLibrary, openRule, openTajweedLibrary, openWarshUsul, openQuiz, decorateStudy, fillRange, tajForAyah, markPage, closeSheet, stopAudio, _state: () => ({ idx: !!idx, audio }) };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  // #mushafVerses ممكن يتعمل بعد التحميل
+  window.addEventListener('rafiq-mushaf-page-rendered', bindTap);
+})();

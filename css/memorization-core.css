@@ -3336,3 +3336,71 @@ html.no-motion .isnad-svg .isnad-glow { animation: none !important; stroke: none
 .warsh-listen-msg:empty { display: none; }
 .warsh-listen-msg { margin: 4px 0 0; font-size: 12px; color: #f5d98a; }
 .warsh-listening { background: rgba(143,216,255,.18) !important; border-radius: 4px; }
+
+/* ── المعرفة في سياقها (29 نوفمبر): علامة ضابط واحدة + شيت هادي ── */
+#mushafVerses:not(.mask-mode) .mushaf-word.rk-mut:not(.is-gharib-word) {
+  text-decoration: underline dashed rgba(143,216,255,.5);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+.rk-sheet { position: fixed; inset: 0; z-index: 320; display: flex; align-items: flex-end; justify-content: center; }
+.rk-sheet-backdrop { position: absolute; inset: 0; background: rgba(4,8,16,.55); }
+.rk-sheet-card { position: relative; box-sizing: border-box; width: min(720px,100%); max-height: 86vh; display: flex; flex-direction: column;
+  background: #101a2b; color: #eef1f6; border: 1px solid rgba(233,205,112,.2); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.4); }
+.rk-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 16px 8px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.rk-sheet-head h3 { margin: 2px 0 0; font-size: 17px; line-height: 1.5; }
+.rk-kicker { font-size: 11px; opacity: .6; }
+.rk-close { background: transparent; border: 1px solid rgba(255,255,255,.15); color: inherit; border-radius: 10px; width: 34px; height: 34px; flex: none; cursor: pointer; }
+.rk-body { overflow: auto; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+.rk-body p { margin: 6px 0; line-height: 1.8; }
+.rk-muted { opacity: .65; font-size: 13px; }
+.rk-foot { font-size: 11.5px; opacity: .6; }
+.rk-foot a, .rk-sources a { color: #dec068; }
+.rk-kick2 { font-size: 12px; opacity: .6; margin-top: 10px !important; }
+.rk-fold { border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 6px 10px; margin: 8px 0; background: rgba(255,255,255,.02); }
+.rk-fold > summary { cursor: pointer; font-weight: 600; padding: 4px 0; line-height: 1.6; }
+.rk-item-title { margin: 4px 0 6px; font-size: 15px; line-height: 1.6; }
+.rk-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rk-tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); opacity: .8; }
+.rk-review { border-color: rgba(245,217,138,.45); color: #f5d98a; }
+.rk-mnemonic { color: #f5d98a; }
+.rk-variant { margin: 8px 0; }
+.rk-variant-label { font-family: var(--quran-font, 'UthmanicHafs', serif); font-size: 18px; }
+.rk-variant-label small { font-family: inherit; font-size: 12px; opacity: .65; }
+.rk-positions, .rk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rk-pos, .rk-chip { font: inherit; font-size: 12.5px; color: inherit; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+.rk-pos.is-here { border-color: rgba(143,216,255,.6); background: rgba(143,216,255,.12); }
+.rk-verses { border-inline-start: 2px solid rgba(233,205,112,.35); padding-inline-start: 10px; margin: 8px 0; }
+.rk-verses p { font-size: 15px; }
+.rk-verses small { opacity: .55; }
+.rk-quote { margin: 6px 0; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.04); font-size: 14px; line-height: 1.8; }
+.rk-sources { padding-inline-start: 18px; margin: 6px 0; font-size: 13px; }
+.rk-src-box > summary { cursor: pointer; font-size: 12.5px; opacity: .75; }
+.rk-lib-row { display: block; width: 100%; text-align: start; font: inherit; font-size: 14px; color: inherit; background: transparent; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); padding: 9px 2px; cursor: pointer; line-height: 1.6; }
+.rk-lib-row[hidden] { display: none; }
+.rk-search { box-sizing: border-box; width: 100%; font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.04); color: inherit; }
+.rk-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.rk-ex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.rk-ex-word { font-family: var(--quran-font, 'UthmanicHafs', serif); font-size: 22px; color: #8fd8ff; }
+.rk-play { font: inherit; font-size: 13px; color: inherit; background: rgba(143,216,255,.1); border: 1px solid rgba(143,216,255,.35); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.rk-play.is-playing { background: rgba(143,216,255,.25); }
+.rk-ex-status { font-size: 12px; color: #f5d98a; }
+.rk-ex-status:empty { display: none; }
+.rk-list { padding-inline-start: 18px; }
+.rk-list li { margin: 6px 0; line-height: 1.7; }
+.rk-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rk-table th, .rk-table td { border-bottom: 1px solid rgba(255,255,255,.07); padding: 4px 6px; text-align: start; }
+.rk-taj-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.rk-verse-line { font-size: 13px; opacity: .8; margin: 2px 0 0 !important; }
+.rk-q { font-size: 16px; }
+.rk-choices { display: grid; gap: 8px; }
+.rk-choice { font: inherit; font-size: 15px; text-align: start; color: inherit; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 12px; cursor: pointer; line-height: 1.7; }
+.rk-choice.is-right { border-color: #6fcf97; background: rgba(111,207,151,.14); }
+.rk-choice.is-wrong { border-color: #eb5757; background: rgba(235,87,87,.12); }
+.rk-answer { margin-top: 10px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.04); }
+.rk-score { font-size: 32px; text-align: center; margin: 10px 0 !important; }
+.rk-page-dawabit .rk-fold { margin: 6px 0 2px; }
+.rk-study { margin-top: 10px; }
+.rk-warsh-usul { margin: 6px 0; }
+html[data-theme="light"] .rk-sheet-card { background: #fbf8f0; color: #1d2433; }

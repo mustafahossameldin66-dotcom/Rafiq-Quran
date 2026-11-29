@@ -3631,6 +3631,10 @@
           </button>`).join('')}
         </div>`;
       }
+      // ضوابط المتشابهات من الكتب للمقطع ده (بتظهر بس لو فيه) — js/rafiq-knowledge.js بيملاها
+      const dawabitHtml = step.id === 'new' && step.applicable && !step.done && step.range?.start && step.range?.end
+        ? `<div class="rk-page-dawabit" data-rk-range="${step.range.start.s}:${step.range.start.a}-${step.range.end.s}:${step.range.end.a}" hidden></div>`
+        : '';
       const meaningsCardHtml = step.id === 'meanings' && step.applicable
         ? '<div class="today-page-meanings-card" id="todayStepMeaningsPreview" hidden></div>'
         : '';
@@ -3648,6 +3652,7 @@
           </div>
           <p class="today-step-summary">${esc(step.applicable ? step.summary : step.skippedNote)}</p>
           ${meaningsCardHtml}
+          ${dawabitHtml}
           ${substepsHtml}
         </div>
       </article>`;
@@ -3655,6 +3660,7 @@
   }
 
   function bindStepHandlers(rootEl, pipe) {
+    rootEl.querySelectorAll('.rk-page-dawabit[data-rk-range]').forEach(el => window.RAFIQ_KNOW?.fillRange?.(el));
     rootEl.querySelectorAll('[data-today-listen-play]').forEach(btn => {
       btn.onclick = () => playListeningItem(btn.dataset.todayListenPlay);
     });
@@ -4030,11 +4036,14 @@
         <p class="mem-help">كل زوجين اتلخبطت بينهما مع الفرق ملوّنًا، والكلمات الحمراء تختفي تلقائيًا بعد مراجعتين نظيفتين أو بحذفها يدويًا.</p>
         ${redHtml}
         <div class="confusions-list">${confHtml}</div>
+        <div class="mem-quick-actions rk-conf-links"><button type="button" class="btn" data-rk-lib>📚 ضوابط المتشابهات من الكتب</button><button type="button" class="btn" data-rk-quiz-mut>🧠 اختبر نفسك (10 أسئلة)</button></div>
         <footer class="meaning-book-footer">المصدر: لخبطاتك المسجلة ونص المصحف العثماني</footer>
       </div>`;
 
       confusionsModal.querySelector('.mem-modal-close').onclick = () => closeModal(confusionsModal);
       confusionsModal.querySelector('.mem-modal-backdrop').onclick = () => closeModal(confusionsModal);
+      confusionsModal.querySelector('[data-rk-lib]')?.addEventListener('click', () => { closeModal(confusionsModal); window.RAFIQ_KNOW?.openLibrary?.(); });
+      confusionsModal.querySelector('[data-rk-quiz-mut]')?.addEventListener('click', () => { closeModal(confusionsModal); window.RAFIQ_KNOW?.openQuiz?.('mut'); });
       confusionsModal.querySelectorAll('[data-del-conf]').forEach(btn => {
         btn.onclick = () => { removeConfusion(btn.dataset.delConf); renderBody(); };
       });

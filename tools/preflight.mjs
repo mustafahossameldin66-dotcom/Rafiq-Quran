@@ -122,6 +122,20 @@ try {
 } catch (e) { bad('29 Nov (b) fixes', String(e.message || e)); }
 
 
+// 29 نوفمبر (د): «اسمع الحكم» + المعرفة في سياقها (ضوابط/تجويد/أصول ورش/اختبار)
+try {
+  const tr = JSON.parse(fs.readFileSync(path.join(root, 'data', 'tajweed', 'rules.json'), 'utf8'));
+  const tf = Object.values(tr.files || {});
+  tf.length === 30 && tf.every(f => { try { return fs.statSync(path.join(root, 'data', 'tajweed', f.file)).size === f.bytes; } catch { return false; } }) && tr.rules.length === 22 && /CC BY 4.0/.test(tr.tags.license)
+    ? ok('Tajweed sounds data: 22 rules, 30 ayah-tag files, cpfair CC BY 4.0 credited', `${tr.counts.tags} tags`) : bad('Tajweed data', 'rules.json / ayah files mismatch');
+  const ki = JSON.parse(fs.readFileSync(path.join(root, 'data', 'knowledge', 'index.json'), 'utf8'));
+  const kfOk = Object.values(ki.files).every(f => fs.existsSync(path.join(root, 'data', 'knowledge', f.file)));
+  const raw = fs.readFileSync(path.join(root, 'data', 'knowledge', 'tajweed.json'), 'utf8') + fs.readFileSync(path.join(root, 'data', 'knowledge', 'mutashabihat.json'), 'utf8');
+  kfOk && !raw.includes('السلسبيل') && !raw.includes('927566952862579') ? ok('Knowledge data present; no السلسبيل OCR; no «وعلامات» page images', `${ki.counts.items} items / ${ki.counts.ayahs} ayahs / ${ki.counts.quizzes} questions`) : bad('Knowledge data', 'missing files or excluded content present');
+  const swk = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  swk.includes("'./js/rafiq-knowledge.js'") && swk.includes("'./data/knowledge/index.json'") && swk.includes("'./data/tajweed/rules.json'") && !/Husary_128kbps/.test(swk) ? ok('sw: knowledge index + tajweed rules precached, audio not precached') : bad('sw knowledge', 'precache list');
+} catch (e) { bad('29 Nov (d) knowledge', String(e.message || e)); }
+
 // 29 نوفمبر (ج): ورش للقرآن كله + «اسمع الفرق» + الحفظ حفص بس
 try {
   const wm = JSON.parse(fs.readFileSync(path.join(root, 'data', 'warsh', 'meta.json'), 'utf8')).meta;
