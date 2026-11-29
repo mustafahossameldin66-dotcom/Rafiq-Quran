@@ -109,6 +109,18 @@ try {
   missingInCore.length ? bad('sw.js CORE covers all js/ scripts', `missing: ${missingInCore.join(', ')}`) : ok('sw.js CORE covers all js/ scripts', `${requiredJs.length} scripts`);
 } catch (e) { bad('sw.js CORE covers all js/ scripts', String(e.message || e)); }
 
+// 29 نوفمبر (ب): سطور المصحف بتتظبط على عرض الشاشة، خروج واضح من التركيز، والتسميع بالصوت من المصحف
+try {
+  const mp = fs.readFileSync(path.join(root, 'js', 'mushaf-premium.js'), 'utf8');
+  const lux = fs.readFileSync(path.join(root, 'css', 'rafiq-luxe.css'), 'utf8');
+  const mx = fs.readFileSync(path.join(root, 'js', 'mihrab-experience.js'), 'utf8');
+  const me = fs.readFileSync(path.join(root, 'js', 'memorization-engine.js'), 'utf8');
+  const fitOk = /function fitPageLines\(/.test(mp) && (mp.match(/fitPageLines\(box\)/g) || []).length >= 2 && /--mushaf-fit-size/.test(lux) && /is-fitted[^{]*\{[^}]*nowrap/.test(lux);
+  fitOk ? ok('Madani lines fitted per page (no wrap, no inflated justify gaps)') : bad('Madani lines fitted per page', 'fitPageLines / --mushaf-fit-size / nowrap missing');
+  /mihrabFocusExit/.test(mx) && /popstate/.test(mx) ? ok('Focus mode has an always-visible exit + back exits') : bad('Focus mode exit', 'mihrabFocusExit/popstate missing');
+  /function openFreeRecitation\(/.test(me) && /openFreeRecitation,/.test(me) && html.includes('id="mushafVoiceReciteBtn"') && /data-voice-recite/.test(mp) ? ok('Voice tasmee\' reachable from the Mushaf («🎙 سمّع بصوتك»)') : bad('Voice tasmee\' from the Mushaf', 'button/handler missing');
+} catch (e) { bad('29 Nov (b) fixes', String(e.message || e)); }
+
 try { execFileSync('node',[path.join(root,'tools','stamp.mjs'),'--check'],{stdio:'inherit',cwd:root}); }
 catch { bad('asset version stamps out of date','run: node tools/stamp.mjs'); }
 

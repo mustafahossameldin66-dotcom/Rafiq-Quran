@@ -677,12 +677,13 @@ body.mihrab-focus .mushaf-index,
 body.mihrab-focus #ayahSearchWrap,
 body.mihrab-focus #fontSizeControl,
 body.mihrab-focus .floating-player,
+body.mihrab-focus #mushafPageActions,
 body.mihrab-focus .bottom-nav {
   display: none !important;
 }
 
 body.mihrab-focus .app { display: block; max-width: none; padding: 0; min-height: 100vh; }
-body.mihrab-focus .main { max-width: 980px; margin: 0 auto; padding: 26px 22px 80px; }
+body.mihrab-focus .main { max-width: 980px; margin: 0 auto; padding: 26px 22px calc(env(safe-area-inset-bottom, 0px) + 96px); } /* room for «خروج من التركيز» */
 body.mihrab-focus .mushaf-shell { display: block; }
 
 body.mihrab-focus .mushaf-toolbar {
@@ -694,6 +695,15 @@ body.mihrab-focus .mushaf-toolbar {
 }
 
 body.mihrab-focus .mushaf-toolbar .action:not(.mushaf-focus-btn) { display: none; }
+.mihrab-focus-exit { display: none; }
+body.mihrab-focus .mihrab-focus-exit:not([hidden]) {
+  display: inline-flex; align-items: center; gap: 6px;
+  position: fixed; z-index: 2147483000;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  min-height: 44px; padding: 8px 16px; border-radius: 999px;
+  border: 1px solid rgba(212,175,55,.55); background: rgba(4,14,10,.88); color: #f5d98a;
+  font: 700 15px/1.2 'Tajawal', sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.35);
+}
 body.mihrab-focus .mushaf-current b { font-size: 27px; }
 body.mihrab-focus .mushaf-verses { gap: 18px; margin-top: 30px; }
 

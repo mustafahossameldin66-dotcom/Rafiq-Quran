@@ -3119,7 +3119,8 @@ body.comfort-reader-open { overflow:hidden; }
   min-width: 16px; height: 16px; padding: 0 3px; border-radius: 999px; border: 1px solid rgba(232,196,110,.8);
   background: rgba(30,26,18,.85); color: #e8c46e; font: 700 9.5px/14px system-ui, sans-serif; cursor: pointer; z-index: 2;
 }
-.warsh-usul-mark::before { content: ''; position: absolute; inset: -12px; } /* bigger tap target */
+#mushafVerses .warsh-usul-mark { min-height: 0 !important; height: 16px !important; } /* fitted (smaller) lines: never cover the next line */
+.warsh-usul-mark::before { content: ''; position: absolute; inset: -6px -12px; } /* bigger tap target (kept inside its line) */
 .mushaf-page-lines .mushaf-ayah-text .mushaf-word.warsh-word,
 .warsh-warsh-text, .warsh-ayah-end { font-family: 'RafiqWarsh', 'UthmanicHafs', serif !important; }
 .mushaf-page-lines.is-warsh-view .ayah-number-badge,

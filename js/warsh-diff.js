@@ -203,6 +203,7 @@
     }
     lines.classList.add('is-warsh-view');
     if (animate && !reducedMotion()) runFlipAnimation(changed);
+    window.dispatchEvent(new CustomEvent('rafiq-warsh-rendered')); // يعيد ضبط حجم خط الصفحة على السطور الجديدة
     return true;
   }
   function flipToHafs(animate) {
@@ -219,6 +220,7 @@
     });
     lines?.classList.remove('is-warsh-view');
     if (animate && !reducedMotion()) runFlipAnimation(changed);
+    window.dispatchEvent(new CustomEvent('rafiq-warsh-rendered'));
   }
   function runFlipAnimation(els) {
     els.forEach((el, i) => {

@@ -533,8 +533,31 @@
   const fBtn = document.getElementById('mushafFocusBtn');
   let prevFocus = null;
 
-  const setFocus = (on, { persist = true } = {}) => {
+  // 29 نوفمبر: زرار «تركيز» بقى جوه «المزيد»، والقايمة دي بتستخبى في وضع التركيز، فمكانش فيه طريقة للخروج.
+  // دلوقتي فيه زرار «خروج من التركيز» ظاهر على طول فوق، وزرار الرجوع في الموبايل/المتصفح بيخرج كمان.
+  let exitFloat = document.getElementById('mihrabFocusExit');
+  if (!exitFloat) {
+    exitFloat = document.createElement('button');
+    exitFloat.type = 'button';
+    exitFloat.id = 'mihrabFocusExit';
+    exitFloat.className = 'mihrab-focus-exit';
+    exitFloat.hidden = true;
+    exitFloat.textContent = '→ خروج من التركيز';
+    body.appendChild(exitFloat);
+  }
+  let focusHistory = false;
+  const onFocusBack = () => { focusHistory = false; if (body.classList.contains('mihrab-focus')) setFocus(false, { fromBack: true }); };
+
+  const setFocus = (on, { persist = true, fromBack = false } = {}) => {
     body.classList.toggle('mihrab-focus', on);
+    exitFloat.hidden = !on;
+    if (on && !focusHistory) {
+      try { history.pushState({ rafiqFocus: 1 }, ''); focusHistory = true; window.addEventListener('popstate', onFocusBack, { once: true }); } catch {}
+    } else if (!on && focusHistory && !fromBack) {
+      focusHistory = false;
+      window.removeEventListener('popstate', onFocusBack);
+      try { if (history.state && history.state.rafiqFocus) history.back(); } catch {}
+    }
     fBtn?.setAttribute('aria-pressed', String(on));
     if (fBtn) fBtn.innerHTML = on ? '<span class="ayah-ico" data-ico="close"></span> خروج من التركيز' : '<span class="ayah-ico" data-ico="focus"></span> تركيز المحراب';
     if (persist) {
@@ -550,7 +573,8 @@
     }
   };
 
-  fBtn?.addEventListener('click', () => setFocus(!body.classList.contains('mihrab-focus')));
+  fBtn?.addEventListener('click', () => { fBtn.closest('details')?.removeAttribute('open'); setFocus(!body.classList.contains('mihrab-focus')); });
+  exitFloat.addEventListener('click', () => setFocus(false));
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && body.classList.contains('mihrab-focus')) {
       e.preventDefault();

@@ -2480,9 +2480,20 @@ body[data-motion="off"] .mushaf-verses.page-flip-prev { animation: none; }
   display: block;
   width: 100%;
   direction: rtl;
-  font-size: var(--ayah-font-size, 25px);
+  font-size: var(--mushaf-fit-size, var(--ayah-font-size, 25px));
   line-height: 2.15;
 }
+/* 29 نوفمبر: كل سطر من المصحف المدني سطر واحد — حجم الخط بيتحسب لكل صفحة في fitPageLines() */
+.mushaf-page-lines.is-fitted { margin-inline: auto; }
+.mushaf-page-lines.is-fitted .mushaf-line-ayah[data-line],
+.mushaf-page-lines.is-fitted .mushaf-line-ayah[data-line] * { white-space: nowrap !important; }
+.mushaf-page-lines.is-measuring .mushaf-line-ayah[data-line] { width: max-content !important; text-align: start !important; text-align-last: auto !important; }
+.mushaf-page-lines.is-measuring .mushaf-line-ayah[data-line],
+.mushaf-page-lines.is-measuring .mushaf-line-ayah[data-line] * { white-space: nowrap !important; }
+/* شارة رقم الآية بتكبر وتصغر مع خط الصفحة (كانت 32px ثابتة فبتاكل عرض السطر في النص الاحتياطي) */
+.mushaf-page-lines.is-fitted .ayah-number-badge { width: 1.3em; height: 1.3em; margin: 0 .2em; font-size: .62em; }
+/* سطر قصير بطبيعته (النص الاحتياطي من غير خط المصحف): يتوسّط بدل ما مسافاته تتفرد */
+.mushaf-page-lines.is-fitted .mushaf-line-ayah.fit-loose { text-align: center !important; text-align-last: center !important; }
 .mushaf-line-ayah.is-justified {
   text-align: justify !important;
   text-align-last: justify !important;
@@ -2783,7 +2794,7 @@ body.performance-lite :is(.star-glint, .hero-flame-aura, .hero-flame-svg *, .raf
   background: transparent !important;
   box-shadow: none !important;
   text-align: inherit !important;
-  font-size: var(--ayah-font-size, 25px) !important;
+  font-size: var(--mushaf-fit-size, var(--ayah-font-size, 25px)) !important;
   line-height: 2.15 !important;
   color: #f7f2df !important;
   cursor: pointer;

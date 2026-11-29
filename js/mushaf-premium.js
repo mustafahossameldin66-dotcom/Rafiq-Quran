@@ -353,6 +353,7 @@
       <button type="button" class="ayah-action-btn" data-study="${aNo}"><span class="ayah-ico" data-ico="study"></span> دراسة</button>
       <button type="button" class="ayah-action-btn" data-mark="${aNo}"><span class="ayah-ico" data-ico="${isMarked?'pinned':'pin'}"></span> حفظ الموضع</button>
       <button type="button" class="ayah-action-btn" data-share="${aNo}"><span class="ayah-ico" data-ico="share"></span> مشاركة</button>
+      <button type="button" class="ayah-action-btn" data-voice-recite="${aNo}" title="سمّع بصوتك من الآية دي لآخر الصفحة">🎙 سمّع بصوتك</button>
     `;
     bar.removeAttribute('hidden');
     syncAyahBarPosition();
@@ -363,6 +364,7 @@
     bar.querySelector('[data-play]').onclick=()=>playAyah(sNo,aNo);
     bar.querySelector('[data-study]').onclick=()=>openStudy(sNo,aNo);
     bar.querySelector('[data-share]').onclick=()=>shareAyah(sNo,aNo);
+    bar.querySelector('[data-voice-recite]').onclick=()=>openVoiceRecite({s:sNo,a:aNo});
     const markBtn=bar.querySelector('[data-mark]');
     if(markBtn) markBtn.onclick=()=>{
       selectedSurah=sNo;selectedAyah=aNo;surahNo=sNo;
@@ -715,6 +717,68 @@
     const js=$('#mushafJuzSelect');if(js)js.value=String(meta.juz);
   }
 
+  /* 29 نوفمبر: «🎙 سمّع بصوتك» — بيفتح شاشة التسميع بالصوت (نفس شاشة «النهارده») للصفحة الحالية،
+     أو من آية معيّنة لآخر الصفحة. */
+  function openVoiceRecite(from=null){
+    const meta=window.RAFIQ_QURAN_INDEX?.pageMeta?.(pageNo);
+    if(!meta?.start||!meta?.end){toast('بيانات الصفحة مش جاهزة لسه.');return null;}
+    const start=from?{s:Number(from.s),a:Number(from.a)}:{...meta.start};
+    hideAyahBar();
+    return window.RAFIQ_MEM?.openFreeRecitation?.({start,end:{...meta.end}})||null;
+  }
+
+  /* 29 نوفمبر: سطور مصحف المدينة لازم كل سطر يفضل سطر واحد زي المصحف الورقي.
+     الخط الثابت (25px) كان أعرض من شاشة الموبايل، فكل سطر بيتكسر لسطرين والـ justify بيفرد المسافات
+     (فراغات كبيرة بين «هم» و«بمؤمنين»). دلوقتي حجم الخط بيتحسب لكل صفحة على عرض الشاشة:
+     أعرض سطر يملا العرض بالظبط، والسطور مش بتتكسر، والفرد بيبقى بسيط زي المصحف. */
+  function fitPageLines(box){
+    const wrap=box?.querySelector?.('.mushaf-page-lines');
+    if(!wrap)return null;
+    const lines=[...wrap.querySelectorAll('.mushaf-line-ayah[data-line]')];
+    if(!lines.length)return null;
+    wrap.classList.remove('is-fitted');
+    wrap.style.removeProperty('--mushaf-fit-size');
+    wrap.style.removeProperty('max-width');
+    const avail=wrap.clientWidth;
+    if(!avail)return null;
+    const rootSize=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ayah-font-size'))||25;
+    const measure=()=>{
+      wrap.classList.add('is-measuring');
+      let w=0;for(const l of lines)w=Math.max(w,l.getBoundingClientRect().width);
+      wrap.classList.remove('is-measuring');
+      return w;
+    };
+    const natural=measure();
+    if(!natural)return null;
+    let size=Math.min(rootSize,rootSize*avail/natural*0.985);
+    size=Math.max(10,Math.floor(size*10)/10);
+    wrap.style.setProperty('--mushaf-fit-size',size+'px');
+    wrap.classList.add('is-fitted');
+    // الـ padding حوالين كل آية مش بيتكبّر مع الخط، فنتأكد إن مفيش سطر خرج برا العرض
+    for(let i=0;i<4;i++){
+      const over=lines.some(l=>l.scrollWidth>l.clientWidth+1);
+      if(!over)break;
+      size=Math.floor(size*0.97*10)/10;
+      wrap.style.setProperty('--mushaf-fit-size',size+'px');
+    }
+    // لو المستخدم اختار خط أصغر من عرض الشاشة: الصفحة تضيق على قد أعرض سطر بدل ما المسافات تتفرد
+    wrap.classList.add('is-measuring');
+    const widths=lines.map(l=>l.getBoundingClientRect().width);
+    wrap.classList.remove('is-measuring');
+    const maxW=Math.max(...widths);
+    let target=avail;
+    if(size>=rootSize-0.05 && maxW && maxW<avail-2){target=Math.ceil(maxW+2);wrap.style.maxWidth=target+'px';}
+    // سطر أقصر بكتير من باقي السطور (بيحصل في النص الاحتياطي): يتوسّط بدل ما الفراغات بين كلماته تكبر
+    lines.forEach((l,i)=>l.classList.toggle('fit-loose',!l.classList.contains('is-centered') && widths[i]<target*0.86));
+    wrap.dataset.fitSize=String(size);
+    return size;
+  }
+  let fitRaf=0;
+  function scheduleFit(){
+    cancelAnimationFrame(fitRaf);
+    fitRaf=requestAnimationFrame(()=>fitPageLines($('#mushafVerses')));
+  }
+
   async function renderPage(scroll=false,opts={}){
     const box=$('#mushafVerses');if(!box)return;
     const seq=++renderSeq;
@@ -738,6 +802,7 @@
 
     // Render immediately (QPC V2 if already in memory, otherwise Unicode layout first while font loads)
     box.innerHTML=buildPageHtml(pageNo,cachedMemFont?.status==='loaded'?cachedMemFont:null);
+    fitPageLines(box);
     wirePageInteractions(box);
     annotatePageGharib(pageNo,box,seq);
     applyRedWordsOnPage(pageNo,box);
@@ -756,6 +821,7 @@
       if(res.ok){
         if(warnEl)warnEl.hidden=true;
         box.innerHTML=buildPageHtml(pageNo,res);
+        fitPageLines(box);
         wirePageInteractions(box);
         annotatePageGharib(pageNo,box,seq);
         applyRedWordsOnPage(pageNo,box);
@@ -1192,6 +1258,7 @@
         }
       });
     }
+    $('#mushafVoiceReciteBtn')?.addEventListener('click',()=>openVoiceRecite());
     $('#closeAyahShareModal')?.addEventListener('click',closeAyahShareModal);
     $('#ayahShareModal')?.addEventListener('click',e=>{if(e.target===$('#ayahShareModal'))closeAyahShareModal();});
     $$('#shareStyleBtns .btn-share-style').forEach(b=>{
@@ -1248,7 +1315,17 @@
     const fp=document.getElementById('floatingPlayer');
     if(fp)new MutationObserver(syncAyahBarPosition).observe(fp,{attributes:true,attributeFilter:['class','style','hidden']});
     window.RAFIQ_SYNC_AYAH_BAR=syncAyahBarPosition;
+    // إعادة الحساب لما عرض الشاشة يتغيّر (لف الموبايل، وضع التركيز…) أو الخط يخلص تحميل أو حجم الخط يتغيّر
+    try{
+      const vb=$('#mushafVerses');
+      if(vb&&'ResizeObserver' in window){let lastW=0;new ResizeObserver(en=>{const w=Math.round(en[0]?.contentRect?.width||0);if(w&&w!==lastW){lastW=w;scheduleFit();}}).observe(vb);}
+      document.fonts?.addEventListener?.('loadingdone',scheduleFit);
+      $('#fontSizeSlider')?.addEventListener('input',scheduleFit);
+      window.addEventListener('rafiq-warsh-rendered',scheduleFit);
+    }catch{}
     window.RAFIQ_MUSHAF={
+      fitPage:()=>fitPageLines($('#mushafVerses')),
+      openVoiceRecite,
       goToPage,
       goToSurah,
       goToAyah,

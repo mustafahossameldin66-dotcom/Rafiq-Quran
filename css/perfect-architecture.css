@@ -345,6 +345,8 @@ body.performance-lite #oceanCanvas {
   border:1px solid rgba(244,220,134,.22);
   color:#f5df8b;
 }
+.mushaf-mask-hint #mushafVoiceReciteBtn { display:inline-flex; margin:8px auto 2px; min-height:42px; padding:8px 18px; font-size:15px; }
+.mushaf-mask-hint .mushaf-voice-note { display:block; font-size:12px; opacity:.8; }
 .mushaf-toolbar .action.active {
   background:rgba(244,220,134,.16)!important;
   border-color:rgba(244,220,134,.45)!important;

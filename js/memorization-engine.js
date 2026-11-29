@@ -2767,6 +2767,30 @@
     };
   }
 
+  // 29 نوفمبر: «🎙 سمّع بصوتك» من صفحة المصحف — نفس شاشة التسميع بالصوت، من غير ما تسجّل حفظ جديد أو مراجعة.
+  function openFreeRecitation(range) {
+    if (!range?.start || !range?.end) return null;
+    const modal = document.createElement('div'); modal.className = 'mem-modal mem-free-recite';
+    const verses = points(range.start, range.end, 500).map(p => ({ p, text: surah(p.s)?.verses?.[p.a - 1]?.text || '' }));
+    const startPg = window.RAFIQ_QURAN_INDEX?.pageForAyah?.(range.start.s, range.start.a) || 1;
+    modal.innerHTML = `<div class="mem-modal-backdrop"></div><div class="mem-modal-card mem-recite-card" role="dialog" aria-modal="true"><button class="mem-modal-close" type="button" aria-label="إغلاق">×</button><div class="mem-modal-kicker">🎙 سمّع بصوتك</div><h3>${esc(rangeLabel(range))}</h3><div class="mem-recall-state"><span>النص مخفي. دوس «سمّع وسجّل» وسمّع من حفظك.</span><span>${verses.length} آية · ص ${startPg}</span></div><div class="mem-recite-hints"><button type="button" data-hint="first">إظهار أول آية</button><button type="button" data-hint="firstword">إظهار أول كلمة</button><button type="button" data-hint="all">إظهار النص</button></div><div class="mem-recite-text" id="reciteText" hidden></div><div class="mem-quick-actions"><button type="button" class="btn" data-free-close>اقفل</button></div></div>`;
+    document.body.appendChild(modal);
+    const close = () => modal.remove();
+    modal.querySelector('.mem-modal-close').onclick = close;
+    modal.querySelector('.mem-modal-backdrop').onclick = close;
+    modal.querySelector('[data-free-close]').onclick = close;
+    window.RAFIQ_TASMEE?.attach(modal.querySelector('.mem-recite-card'), { range });
+    const text = modal.querySelector('#reciteText');
+    modal.querySelectorAll('[data-hint]').forEach(b => b.onclick = () => {
+      const h = b.dataset.hint;
+      text.hidden = false;
+      if (h === 'first') text.innerHTML = `<p>${esc(verses[0]?.text || '')}</p>`;
+      else if (h === 'firstword') text.innerHTML = `<p>${esc((verses[0]?.text || '').trim().split(/\s+/)[0] || '')} …</p>`;
+      else text.innerHTML = verses.map(v => `<p><span class="recite-ayah-num">${v.p.a}</span> ${esc(v.text)}</p>`).join('');
+    });
+    return modal;
+  }
+
   function normLexWord(w) {
     return String(w || '')
       .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u06DE\u06E9\u0640]/g, '')
@@ -5159,6 +5183,7 @@
     startSession,
     startCurrentStep,
     openRepetitionMode,
+    openFreeRecitation,
     openPageMeaningsModal,
     openMeaningsQuiz,
     openLexicon,
