@@ -354,6 +354,7 @@
       <button type="button" class="ayah-action-btn" data-mark="${aNo}"><span class="ayah-ico" data-ico="${isMarked?'pinned':'pin'}"></span> حفظ الموضع</button>
       <button type="button" class="ayah-action-btn" data-share="${aNo}"><span class="ayah-ico" data-ico="share"></span> مشاركة</button>
       <button type="button" class="ayah-action-btn" data-voice-recite="${aNo}" title="سمّع بصوتك من الآية دي لآخر الصفحة">🎙 سمّع بصوتك</button>
+      ${window.RAFIQ_WARSH?.ayahHasDiff?.(sNo,aNo)?`<button type="button" class="ayah-action-btn" data-warsh-listen="${aNo}" title="اسمع الفرق بين حفص وورش في الآية دي">🎧 اسمع الفرق</button>`:''}
     `;
     bar.removeAttribute('hidden');
     syncAyahBarPosition();
@@ -365,6 +366,7 @@
     bar.querySelector('[data-study]').onclick=()=>openStudy(sNo,aNo);
     bar.querySelector('[data-share]').onclick=()=>shareAyah(sNo,aNo);
     bar.querySelector('[data-voice-recite]').onclick=()=>openVoiceRecite({s:sNo,a:aNo});
+    const wl=bar.querySelector('[data-warsh-listen]'); if(wl) wl.onclick=e=>{e.stopPropagation();window.RAFIQ_WARSH.showAyahDiff(sNo,aNo,wl);};
     const markBtn=bar.querySelector('[data-mark]');
     if(markBtn) markBtn.onclick=()=>{
       selectedSurah=sNo;selectedAyah=aNo;surahNo=sNo;

@@ -1380,7 +1380,7 @@ function setOnboardingStep(n){
   $('#onboardingNext').textContent=onboardingStep===4?'ابدأ رفيقك الآن ✓':'التالي';
 }
 function applyOnboarding({skip=false}={}){
-  const folder=skip?(reciters[0]?.folder||'Husary_128kbps'):(document.querySelector('input[name="onboardingReciter"]:checked')?.value||reciters[0]?.folder);
+  const folder=skip?'Husary_128kbps':(document.querySelector('input[name="onboardingReciter"]:checked')?.value||reciters[0]?.folder);
   const r=reciters.find(x=>x.folder===folder)||reciters[0];
   if(r){
     state.prefs=state.prefs||{};

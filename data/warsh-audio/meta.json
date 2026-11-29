@@ -1,0 +1,177 @@
+{
+ "version": 1,
+ "hafs": {
+  "reciter": "عبد الباسط عبد الصمد — مرتّل (حفص)",
+  "source": "QUL recitation 115 (word segments), audio = everyayah Abdul_Basit_Murattal_192kbps (نفس الملفات)",
+  "url": "https://qul.tarteel.ai/resources/recitation/115",
+  "padMs": 150
+ },
+ "warsh": {
+  "reciter": "عبد الباسط عبد الصمد — ورش",
+  "source": "everyayah warsh/warsh_Abdul_Basit_128kbps (ترقيم ورش المدني، 6214 ملف)",
+  "wordLevel": false,
+  "why": "مفيش توقيتات كلمات منشورة لورش، وتوليدها محتاج تحويل نص ورش لأصوات = أحكام ورش من عندنا"
+ },
+ "stats": {
+  "diffWords": 9333,
+  "timed": 6671,
+  "skippedShort": 2085,
+  "skippedAyahStart": 577,
+  "noSeg": 0,
+  "spotCheck": "2026-11-29: 26 كلمة من 26 سورة؛ 21 نضيفة (كلام ≥60% من المقطع)، والـ5 التانيين كلهم أول كلمة بتبدأ من 0 ms → اتشالوا."
+ },
+ "files": {
+  "hafs": {
+   "1": {
+    "file": "hafs-juz-01.json",
+    "v": "41a207b095",
+    "bytes": 4180
+   },
+   "2": {
+    "file": "hafs-juz-02.json",
+    "v": "d8b0d8348a",
+    "bytes": 4845
+   },
+   "3": {
+    "file": "hafs-juz-03.json",
+    "v": "dbaf161084",
+    "bytes": 5552
+   },
+   "4": {
+    "file": "hafs-juz-04.json",
+    "v": "c06320a621",
+    "bytes": 5283
+   },
+   "5": {
+    "file": "hafs-juz-05.json",
+    "v": "7fb1647c68",
+    "bytes": 5150
+   },
+   "6": {
+    "file": "hafs-juz-06.json",
+    "v": "3db05925ed",
+    "bytes": 4775
+   },
+   "7": {
+    "file": "hafs-juz-07.json",
+    "v": "1780272bf0",
+    "bytes": 4997
+   },
+   "8": {
+    "file": "hafs-juz-08.json",
+    "v": "2f97fdb9a4",
+    "bytes": 5528
+   },
+   "9": {
+    "file": "hafs-juz-09.json",
+    "v": "0c7f0d652d",
+    "bytes": 4874
+   },
+   "10": {
+    "file": "hafs-juz-10.json",
+    "v": "0b59203d17",
+    "bytes": 4442
+   },
+   "11": {
+    "file": "hafs-juz-11.json",
+    "v": "657178e3b9",
+    "bytes": 5186
+   },
+   "12": {
+    "file": "hafs-juz-12.json",
+    "v": "080324048e",
+    "bytes": 6089
+   },
+   "13": {
+    "file": "hafs-juz-13.json",
+    "v": "b372184a3c",
+    "bytes": 6085
+   },
+   "14": {
+    "file": "hafs-juz-14.json",
+    "v": "ae4450aa37",
+    "bytes": 4372
+   },
+   "15": {
+    "file": "hafs-juz-15.json",
+    "v": "18f321afa1",
+    "bytes": 6065
+   },
+   "16": {
+    "file": "hafs-juz-16.json",
+    "v": "cf5112e6ed",
+    "bytes": 6473
+   },
+   "17": {
+    "file": "hafs-juz-17.json",
+    "v": "f363c3af74",
+    "bytes": 4407
+   },
+   "18": {
+    "file": "hafs-juz-18.json",
+    "v": "4b237be2c3",
+    "bytes": 5595
+   },
+   "19": {
+    "file": "hafs-juz-19.json",
+    "v": "5458aef3dc",
+    "bytes": 4670
+   },
+   "20": {
+    "file": "hafs-juz-20.json",
+    "v": "71aa9697fc",
+    "bytes": 5331
+   },
+   "21": {
+    "file": "hafs-juz-21.json",
+    "v": "5ea2ed3307",
+    "bytes": 5338
+   },
+   "22": {
+    "file": "hafs-juz-22.json",
+    "v": "ad8412e0be",
+    "bytes": 5181
+   },
+   "23": {
+    "file": "hafs-juz-23.json",
+    "v": "40ba7cc90a",
+    "bytes": 4525
+   },
+   "24": {
+    "file": "hafs-juz-24.json",
+    "v": "146063f6a4",
+    "bytes": 4797
+   },
+   "25": {
+    "file": "hafs-juz-25.json",
+    "v": "fece616cfe",
+    "bytes": 5032
+   },
+   "26": {
+    "file": "hafs-juz-26.json",
+    "v": "a5616a0f7a",
+    "bytes": 5371
+   },
+   "27": {
+    "file": "hafs-juz-27.json",
+    "v": "5dab324863",
+    "bytes": 5028
+   },
+   "28": {
+    "file": "hafs-juz-28.json",
+    "v": "2e8b793dfa",
+    "bytes": 5324
+   },
+   "29": {
+    "file": "hafs-juz-29.json",
+    "v": "edb5c0c1b5",
+    "bytes": 4616
+   },
+   "30": {
+    "file": "hafs-juz-30.json",
+    "v": "9e3fcb2bec",
+    "bytes": 5080
+   }
+  }
+ }
+}

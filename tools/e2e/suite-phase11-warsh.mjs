@@ -1,14 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, freshPage, finishOnboarding, goto } from './lib.mjs';
-export const name = 'stage 11: «من حفص إلى ورش» (off by default, toggle keeps page + Hafs text, farsh colouring = data, flip shows exact Warsh source text and back restores Hafs, filter, notice + review badge, no invented explanations, out-of-scope, backup, offline)';
+export const name = 'stage 11: «من حفص إلى ورش» (off by default, toggle keeps page + Hafs text, farsh colouring = data, flip shows exact Warsh source text and back restores Hafs, filter, notice + review badge, no invented explanations, whole Quran in 30 lazy juz files, different-word-count spans, calm message when a juz file is unavailable, backup, offline)';
 
 // Fixture pages (Madani): 582 = النبأ 78:1–30, 585 = عبس 80:1–40, 595 = البلد 90:19 → الليل 92:9 (الشمس 91:15),
 // 604 = الإخلاص/الفلق/الناس, 2 = البقرة 2:1–5, 5 = 2:25–29 (only 2:25 in scope → partial), 300 = out of scope.
 export async function run({ browser, url, check }) {
-  const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'warsh-diff-v1.json'), 'utf8'));
+  // v2: the whole Quran, one file per juz + meta.json (merged here exactly like js/warsh-diff.js does)
+  const wdir = path.join(ROOT, 'data', 'warsh');
+  const data = { meta: JSON.parse(fs.readFileSync(path.join(wdir, 'meta.json'), 'utf8')).meta, words: {}, warshAyahs: {} };
+  for (const f of Object.values(data.meta.files)) { const c = JSON.parse(fs.readFileSync(path.join(wdir, f.file), 'utf8')); Object.assign(data.words, c.words); Object.assign(data.warshAyahs, c.warshAyahs); }
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  check('sw.js precaches the Warsh script, data and font', ["'./js/warsh-diff.js'", "'./data/warsh-diff-v1.json'", "'./assets/fonts/UthmanicWarsh-v3.0.woff2'"].every(x => sw.includes(x)));
+  check('sw.js precaches the Warsh script, data and font', ["'./js/warsh-diff.js'", "'./data/warsh/meta.json'", "'./assets/fonts/UthmanicWarsh-v3.0.woff2'"].every(x => sw.includes(x)) && sw.includes("'/data/warsh/juz-'") && sw.includes('rafiq-warsh-v2'));
+  check('Whole Quran: 30 juz files, every file under 250 KB, 6236 Hafs ayahs covered, nothing missing', Object.keys(data.meta.files).length === 30 && Object.values(data.meta.files).every(f => f.bytes < 250000 && fs.statSync(path.join(wdir, f.file)).size === f.bytes) && data.meta.counts.ayahs === 6236 && data.meta.missingAyahs.length === 0, JSON.stringify(data.meta.counts));
+  check('Different word counts handled as one farsh span (57:24 «هُوَ» has no Warsh word; 40:26 «أَوۡ أَن» ↔ «وَأَنْ»; 72:16 «وَأَلَّوِ» ↔ «وَأَن لَّوِ»)', data.words['57:24:10']?.f === 1 && data.words['57:24:10'].w === '' && data.words['40:26:13']?.w === 'وَأَنْ' && data.words['40:26:14']?.cont === 1 && data.words['72:16:1']?.f === 1 && data.words['72:16:1'].w.split(' ').length === 2 && data.words['72:16:1'].sp === 1);
+  check('Al-Fatiha basmala: Warsh print basmala, marked as not counted (b:1), Warsh 1:1 starts at «الحمد»', data.words['1:1:1']?.b === 1 && data.words['1:2:1']?.wa === 1);
   check('Data names its sources, riwaya, tariq and says it is NOT reviewed', /ورش/.test(data.meta.riwaya) && /الأزرق/.test(data.meta.tariq) && data.meta.reviewed === false && /مجمع الملك فهد/.test(data.meta.warshSource.description) && data.meta.warshSource.version && data.meta.hafsSource.name && /موضع الكلمة|position/.test(data.meta.method));
   const fontBuf = fs.readFileSync(path.join(ROOT, 'assets', 'fonts', 'UthmanicWarsh-v3.0.woff2'));
   check('KFGQPC Warsh font is bundled unmodified (88,792 bytes, wOF2)', fontBuf.length === 88792 && fontBuf.subarray(0, 4).toString() === 'wOF2');
@@ -17,7 +23,7 @@ export async function run({ browser, url, check }) {
   await finishOnboarding(page);
   await goto(page, 'quran');
   await page.waitForTimeout(400);
-  const go = async p => { await page.evaluate(p => window.RAFIQ_MUSHAF.goToPage(p), p); await page.waitForFunction(p => window.RAFIQ_MUSHAF.currentPage().page === p && document.querySelector('#mushafVerses .mushaf-word'), p, { timeout: 8000 }); await page.waitForTimeout(350); };
+  const go = async p => { await page.evaluate(p => window.RAFIQ_MUSHAF.goToPage(p), p); await page.waitForFunction(p => window.RAFIQ_MUSHAF.currentPage().page === p && document.querySelector('#mushafVerses .mushaf-word'), p, { timeout: 8000 }); await page.waitForTimeout(350); await page.waitForFunction(() => !window.RAFIQ_WARSH.isOn() || (window.RAFIQ_WARSH.pageStats()?.covered > 0), null, { timeout: 8000 }).catch(() => {}); await page.waitForTimeout(100); };
   const snap = () => page.evaluate(() => {
     const words = [...document.querySelectorAll('#mushafVerses .mushaf-word[data-loc]')];
     return { page: window.RAFIQ_MUSHAF.currentPage().page, text: document.querySelector('#mushafVerses .mushaf-page-lines')?.textContent || '', html: words.map(w => w.dataset.loc + '|' + w.innerHTML).join('\n') };
@@ -47,7 +53,7 @@ export async function run({ browser, url, check }) {
   await page.waitForTimeout(300);
 
   // ── farsh colouring = data, on fixture pages ──
-  for (const pg of [582, 585, 595, 604, 2]) {
+  for (const pg of [582, 585, 595, 604, 2, 1, 3, 106, 300, 590]) {
     await go(pg);
     const r = await page.evaluate(() => ({
       coloured: [...document.querySelectorAll('#mushafVerses .mushaf-word.warsh-farsh')].map(e => e.dataset.loc).sort(),
@@ -57,6 +63,8 @@ export async function run({ browser, url, check }) {
     const expF = r.locs.filter(l => data.words[l]?.f).sort();
     const expU = r.locs.filter(l => data.words[l]?.u?.length).sort();
     check(`Page ${pg}: coloured farsh words = data (${expF.length}) and usul margin markers cover exactly the data's usul words (${expU.length})`, JSON.stringify(r.coloured) === JSON.stringify(expF) && JSON.stringify(r.marks) === JSON.stringify(expU), `got ${r.coloured.join(' ')} exp ${expF.join(' ')} | marks ${r.marks.length}/${expU.length}`);
+    const full = await page.evaluate(() => ({ st: window.RAFIQ_WARSH.pageStats(), dis: document.getElementById('warshFlipBtn').disabled, txt: document.getElementById('warshStatus').textContent }));
+    check(`Page ${pg}: Warsh data covers every word of the page, flip enabled, no «مش متاحة»`, full.st && full.st.covered === full.st.total && full.st.total > 0 && !full.dis && !/مش متاحة/.test(full.txt), JSON.stringify(full));
   }
   await go(585);
   check('Fixture: 80:4 «فَتَنفَعَهُ» is coloured as farsh (Warsh: فَتَنفَعُهُ)', await page.evaluate(() => document.querySelector('.mushaf-word[data-loc="80:4:3"]')?.classList.contains('warsh-farsh')) && data.words['80:4:3'].w === 'فَتَنفَعُهُ');
@@ -127,13 +135,19 @@ export async function run({ browser, url, check }) {
   check('Turning «فروق ورش» off while showing Warsh goes back to the identical Hafs page', still > 0 && offHafs.html === h604.html && offHafs.page === 604);
   await page.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn'); await page.waitForTimeout(300);
 
-  // ── partial page and out-of-scope page ──
+  // ── pages that used to be out of the sample now have data; 40:26 (different word count) flips to the Warsh run ──
   await go(5);
-  const part = await page.evaluate(() => ({ dis: document.getElementById('warshFlipBtn').disabled, st: document.getElementById('warshStatus').textContent, n: document.querySelectorAll('.warsh-farsh,.warsh-usul-mark').length }));
-  check('Page 5 (only 2:25 in scope): status says partial and the page flip is disabled (no half-Warsh page)', part.dis && /جزء من الصفحة بس/.test(part.st), JSON.stringify(part));
-  await go(300);
-  const oos = await page.evaluate(() => ({ dis: document.getElementById('warshFlipBtn').disabled, st: document.getElementById('warshStatus').textContent, n: document.querySelectorAll('.warsh-farsh,.warsh-usul-mark').length }));
-  check('Out-of-scope page: «البيانات مش متاحة لسه» + the available scope, flip disabled, nothing coloured', oos.dis && /البيانات مش متاحة لسه/.test(oos.st) && /582–604/.test(oos.st) && oos.n === 0, JSON.stringify(oos));
+  const part = await page.evaluate(() => ({ dis: document.getElementById('warshFlipBtn').disabled, st: document.getElementById('warshStatus').textContent }));
+  check('Page 5 (was partial in the sample): full data now, flip enabled', !part.dis && !/جزء من الصفحة/.test(part.st), JSON.stringify(part));
+  const p4026 = await page.evaluate(() => { const ap = window.RAFIQ_QURAN_INDEX?.pageForAyah?.(40, 26); return ap || null; });
+  check('pageForAyah(40, 26) found', !!p4026);
+  if (p4026) {
+    await go(p4026);
+    await page.click('#warshFlipBtn'); await page.waitForTimeout(500);
+    const fl = await page.evaluate(() => ({ a: document.querySelector('.mushaf-word[data-loc="40:26:13"]')?.textContent, b: document.querySelector('.mushaf-word[data-loc="40:26:14"]')?.textContent }));
+    check(`Page ${p4026}: flip shows Warsh «وَأَنْ» in place of Hafs «أَوۡ أَن» (one run, second slot empty)`, fl.a === 'وَأَنْ' && fl.b === '', JSON.stringify(fl));
+    await page.click('#warshFlipBtn'); await page.waitForTimeout(400);
+  }
   const digits = await page.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.getElementById('warshPanel').textContent));
   check('Panel uses Western digits only', !digits);
 
@@ -157,10 +171,20 @@ export async function run({ browser, url, check }) {
   await finishOnboarding(p2);
   const cached = await p2.waitForFunction(async () => {
     const reg = await navigator.serviceWorker?.getRegistration(); if (!reg?.active) return false;
-    const d = await caches.match('./data/warsh-diff-v1.json'), f = await caches.match('./assets/fonts/UthmanicWarsh-v3.0.woff2'), j = await caches.match('./js/warsh-diff.js');
+    const d = await caches.match('./data/warsh/meta.json'), f = await caches.match('./assets/fonts/UthmanicWarsh-v3.0.woff2'), j = await caches.match('./js/warsh-diff.js');
     return !!(d && f && j);
   }, null, { timeout: 20000, polling: 500 }).then(() => true).catch(() => false);
-  check('After first load the service worker has cached warsh-diff.js, the data and the Warsh font', cached);
+  check('After first load the service worker has cached warsh-diff.js, data/warsh/meta.json and the Warsh font', cached);
+  // turning the feature on (online) downloads all 30 juz files in the background into 'rafiq-warsh-v2'
+  await goto(p2, 'quran');
+  await p2.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn');
+  let allCached = false;
+  for (let i = 0; i < 90 && !allCached; i++) {
+    allCached = (await p2.evaluate(async () => { const c = await caches.open('rafiq-warsh-v2'); return (await c.keys()).filter(k => /\/data\/warsh\/juz-\d\d\.json\?v=/.test(k.url)).length; })) === 30;
+    if (!allCached) await p2.waitForTimeout(1000);
+  }
+  check('Feature ON (online): all 30 juz files get cached for offline use (rafiq-warsh-v2)', allCached);
+  await p2.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn');
   await p2.context().setOffline(true);
   await p2.reload({ waitUntil: 'load' }).catch(() => {});
   await p2.waitForTimeout(1500);
@@ -173,7 +197,29 @@ export async function run({ browser, url, check }) {
   await p2.waitForTimeout(600);
   const offl = await p2.evaluate(async () => ({ view: window.RAFIQ_WARSH?.view(), words: document.querySelectorAll('#mushafVerses .warsh-word').length, font: await document.fonts.load('20px RafiqWarsh', 'ورش').then(f => f.length).catch(() => 0) }));
   check('Offline (network off, after first load): «فروق ورش» loads, flips page 604 to Warsh, and the Warsh font loads', offl.view === 'warsh' && offl.words > 10 && offl.font > 0, JSON.stringify(offl));
+  await p2.click('#warshFlipBtn').catch(() => {}); await p2.waitForTimeout(300);
+  await p2.evaluate(() => window.RAFIQ_MUSHAF.goToPage(300)); await p2.waitForTimeout(1200);
+  const off300 = await p2.evaluate(() => ({ st: window.RAFIQ_WARSH.pageStats(), txt: document.getElementById('warshStatus')?.textContent }));
+  check('Offline: page 300 (juz 15) also has full Warsh data from the cache', off300.st?.covered === off300.st?.total && off300.st?.total > 0 && !/مش متاحة|ماتحمّلتش/.test(off300.txt || ''), JSON.stringify(off300));
   await p2.context().close();
+  // ── a juz file that can't be loaded (offline, never cached) → calm message, flip disabled, nothing invented ──
+  {
+    const ctx4 = await browser.newContext({ viewport: { width: 400, height: 900 }, locale: 'ar', serviceWorkers: 'block' });
+    const p4 = await ctx4.newPage(); p4.jsErrors = []; p4.on('pageerror', e => p4.jsErrors.push(e.message)); p4.on('dialog', d => d.accept());
+    const o4 = new URL(url).origin;
+    await p4.route('**/*', r => { const u = r.request().url(); if (/\/data\/warsh\/juz-15\.json/.test(u)) return r.abort(); if (u.startsWith(o4)) return r.continue(); return r.abort(); });
+    await p4.goto(url, { waitUntil: 'load' }); await p4.waitForTimeout(1200);
+    await finishOnboarding(p4); await goto(p4, 'quran');
+    await p4.evaluate(() => { localStorage.setItem('rafiq-warsh-v1', JSON.stringify({ on: true, filter: 'both' })); });
+    await p4.evaluate(() => window.RAFIQ_MUSHAF.goToPage(300)); await p4.waitForTimeout(600);
+    await p4.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn'); await p4.waitForTimeout(300);
+    if (!(await p4.evaluate(() => window.RAFIQ_WARSH.isOn()))) { await p4.evaluate(s => document.querySelector(s).click(), '#mushafWarshBtn'); }
+    await p4.waitForTimeout(1500);
+    const m4 = await p4.evaluate(() => ({ txt: document.getElementById('warshStatus')?.textContent, dis: document.getElementById('warshFlipBtn')?.disabled, n: document.querySelectorAll('.warsh-farsh,.warsh-usul-mark').length }));
+    check('Juz file not available (offline, never cached): calm «لسه ماتحمّلتش… افتح الميزة مرة وإنت متصل بالنت» message, flip disabled, nothing coloured', /ماتحمّلتش/.test(m4.txt || '') && m4.dis && m4.n === 0, JSON.stringify(m4));
+    check('…and no JS errors', p4.jsErrors.length === 0, p4.jsErrors.join(' | '));
+    await ctx4.close();
+  }
   // ── QPC page-font mode (the normal online mode): the QUL page font is routed to a local woff2 so the glyph layout path runs ──
   // (service worker blocked here so page.route sees the font request; any other non-local request is aborted)
   const ctx3 = await browser.newContext({ viewport: { width: 400, height: 900 }, locale: 'ar', serviceWorkers: 'block' });

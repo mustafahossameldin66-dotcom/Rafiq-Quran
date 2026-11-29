@@ -5,6 +5,19 @@
  */
 (() => {
   'use strict';
+  /* الحفظ في التطبيق برواية حفص بس. القارئ القياسي للحفظ = الحصري (مرتّل) «زي المحلول القياسي».
+     لو المستخدم اختار قارئ حفص قبل كده بيفضل زي ما هو؛ أي قارئ رواية تانية (ورش…) مش بيتستخدم في الحفظ. */
+  const HIFZ_DEFAULT_FOLDER = 'Husary_128kbps';
+  const HIFZ_NOTE = 'الحفظ في التطبيق برواية حفص بس — ورش موجود للتعرّف على الفروق، مش للحفظ.';
+  const isNonHafsReciter = r => !!r && /ورش|قالون|warsh|qalo|الدوري|السوسي|شعبة|البزي|قنبل|هشام|ذكوان|رواية خلف|الكسائي|حمزة/i.test(`${r.readName || ''} ${r.quality || ''} ${r.folder || ''}`);
+  function hifzReciter() {
+    const list = window.RAFIQ_RECITERS || [];
+    const pref = window.RAFIQ_API?.state?.prefs?.reciter || window.RAFIQ_API?.state?.audio?.reciter;
+    const chosen = pref && list.find(x => x.folder === pref);
+    if (chosen && !isNonHafsReciter(chosen)) return chosen;
+    return list.find(x => x.folder === HIFZ_DEFAULT_FOLDER) || list.find(x => !isNonHafsReciter(x)) || { name: 'محمود خليل الحصري', folder: HIFZ_DEFAULT_FOLDER, source: 'everyayah', mode: 'verse' };
+  }
+
   const STORAGE_KEY = 'rafiq-memorization-core-v5';
   const normPlanAmount = (unit, val) => {
     const n = Number(val);
@@ -1777,8 +1790,7 @@
     if (!audio) return toast('مشغل التلاوة غير متاح هنا.');
     const p = point(r.start.s, r.start.a);
     const list = window.RAFIQ_RECITERS || [];
-    const pref = window.RAFIQ_API?.state?.prefs?.reciter || window.RAFIQ_API?.state?.audio?.reciter;
-    const reciter = list.find(x => x.folder === pref) || list[0];
+    const reciter = hifzReciter();
     if (!reciter) return toast('اختر قارئًا من صفحة التلاوات أولًا.');
     const url = reciter.source === 'mp3quran' ? `${reciter.server}${String(p.s).padStart(3, '0')}.mp3` : `https://everyayah.com/data/${reciter.folder}/${String(p.s).padStart(3, '0')}${String(p.a).padStart(3, '0')}.mp3`;
     const playable = await window.RAFIQ_CONTENT?.getPlayableAudio(url) || url;
@@ -1790,7 +1802,7 @@
     const modal = document.createElement('div'); modal.className = 'mem-modal';
     const verses = expandItemPoints(item, 3000).map(p => ({ p, text: surah(p.s)?.verses?.[p.a - 1]?.text || '' }));
     const startPg = window.RAFIQ_QURAN_INDEX?.pageForAyah?.(item.start.s, item.start.a) || 1;
-    modal.innerHTML = `<div class="mem-modal-backdrop"></div><div class="mem-modal-card mem-recite-card" role="dialog" aria-modal="true"><button class="mem-modal-close" type="button">×</button><div class="mem-modal-kicker">التسميع</div><h3>${esc(item.label || rangeLabel(item))}</h3><div class="mem-recall-state"><span>النص مخفي. استرجعه من الذاكرة أولًا ثم استمع للتصحيح.</span><span>${fmtCount(verses.length, 'ayah')} · ص ${startPg}</span></div><div class="mem-recite-hints"><button type="button" data-hint="first">إظهار أول آية</button><button type="button" data-hint="firstword">إظهار أول كلمة</button><button type="button" data-hint="all">إظهار النص</button><button type="button" data-recite-listen>استماع للتصحيح</button><button type="button" data-open-mushaf>عرض صفحة المصحف</button><button type="button" data-comfort-open>Aa القراءة المريحة</button></div><div class="mem-recite-text" id="reciteText" hidden></div><div class="recite-ayah-controls" id="reciteAyahControls"></div><div class="mem-mistakes-box"><label for="reciteMistakesInput">عدد الأخطاء بعد التسميع <small>(أكثر من 3 أخطاء يدخل قائمة الضعيف، ويخرج بعد مرتين نظيفتين متتاليتين)</small></label><div class="mem-mistakes-controls"><div class="mem-mistake-chips" role="group" aria-label="عدد الأخطاء السريع"><button type="button" class="mem-mistake-chip active" data-mistakes="0">0</button><button type="button" class="mem-mistake-chip" data-mistakes="1">1</button><button type="button" class="mem-mistake-chip" data-mistakes="2">2</button><button type="button" class="mem-mistake-chip" data-mistakes="3">3</button><button type="button" class="mem-mistake-chip" data-mistakes="4">4</button><button type="button" class="mem-mistake-chip" data-mistakes="5">5+</button></div><input id="reciteMistakesInput" type="number" min="0" max="99" value="0" inputmode="numeric" aria-label="عدد الأخطاء"><button type="button" class="btn primary" id="reciteSubmitMistakes">تسجيل التسميع</button></div></div><div class="mem-grade-grid"><button type="button" data-grade="relearn"><b>لم أتذكر</b><small>احتجت للنص أو لم أستطع الإكمال.</small></button><button type="button" data-grade="hard"><b>احتجت مساعدة</b><small>استخدمت تلميحًا أو أخطأت في أكثر من موضع.</small></button><button type="button" data-grade="good"><b>جيد</b><small>استرجاع صحيح مع تردد بسيط.</small></button><button type="button" data-grade="easy"><b>أتقنت</b><small>استرجاع كامل تقريبًا من الذاكرة.</small></button></div><p class="mem-next-preview" id="reciteNextPreview">سجّل عدد الأخطاء أو اختر تقييمك بعد التسميع.</p></div>`;
+    modal.innerHTML = `<div class="mem-modal-backdrop"></div><div class="mem-modal-card mem-recite-card" role="dialog" aria-modal="true"><button class="mem-modal-close" type="button">×</button><div class="mem-modal-kicker">التسميع</div><p class="mem-hifz-note">${esc(HIFZ_NOTE)}</p><h3>${esc(item.label || rangeLabel(item))}</h3><div class="mem-recall-state"><span>النص مخفي. استرجعه من الذاكرة أولًا ثم استمع للتصحيح.</span><span>${fmtCount(verses.length, 'ayah')} · ص ${startPg}</span></div><div class="mem-recite-hints"><button type="button" data-hint="first">إظهار أول آية</button><button type="button" data-hint="firstword">إظهار أول كلمة</button><button type="button" data-hint="all">إظهار النص</button><button type="button" data-recite-listen>استماع للتصحيح</button><button type="button" data-open-mushaf>عرض صفحة المصحف</button><button type="button" data-comfort-open>Aa القراءة المريحة</button></div><div class="mem-recite-text" id="reciteText" hidden></div><div class="recite-ayah-controls" id="reciteAyahControls"></div><div class="mem-mistakes-box"><label for="reciteMistakesInput">عدد الأخطاء بعد التسميع <small>(أكثر من 3 أخطاء يدخل قائمة الضعيف، ويخرج بعد مرتين نظيفتين متتاليتين)</small></label><div class="mem-mistakes-controls"><div class="mem-mistake-chips" role="group" aria-label="عدد الأخطاء السريع"><button type="button" class="mem-mistake-chip active" data-mistakes="0">0</button><button type="button" class="mem-mistake-chip" data-mistakes="1">1</button><button type="button" class="mem-mistake-chip" data-mistakes="2">2</button><button type="button" class="mem-mistake-chip" data-mistakes="3">3</button><button type="button" class="mem-mistake-chip" data-mistakes="4">4</button><button type="button" class="mem-mistake-chip" data-mistakes="5">5+</button></div><input id="reciteMistakesInput" type="number" min="0" max="99" value="0" inputmode="numeric" aria-label="عدد الأخطاء"><button type="button" class="btn primary" id="reciteSubmitMistakes">تسجيل التسميع</button></div></div><div class="mem-grade-grid"><button type="button" data-grade="relearn"><b>لم أتذكر</b><small>احتجت للنص أو لم أستطع الإكمال.</small></button><button type="button" data-grade="hard"><b>احتجت مساعدة</b><small>استخدمت تلميحًا أو أخطأت في أكثر من موضع.</small></button><button type="button" data-grade="good"><b>جيد</b><small>استرجاع صحيح مع تردد بسيط.</small></button><button type="button" data-grade="easy"><b>أتقنت</b><small>استرجاع كامل تقريبًا من الذاكرة.</small></button></div><p class="mem-next-preview" id="reciteNextPreview">سجّل عدد الأخطاء أو اختر تقييمك بعد التسميع.</p></div>`;
     document.body.appendChild(modal);
     const close = () => modal.remove();
     modal.querySelector('.mem-modal-close').onclick = close;
@@ -3010,6 +3022,7 @@
     repeatModal.innerHTML = `<div class="mem-modal-backdrop"></div><div class="mem-modal-card repeat-mode-modal" role="dialog" aria-modal="true">
       <button class="mem-modal-close repeat-exit-btn" type="button" aria-label="خروج من التكرار">→ خروج</button>
       <div class="mem-modal-kicker">🔁 وضع التكرار للحفظ بالإخفاء التدريجي</div>
+      <p class="mem-hifz-note">${esc(HIFZ_NOTE)}</p>
       <h3 id="repeatRangeTitle">${esc(fallbackRange.label || rangeLabel(fallbackRange))}</h3>
       <div class="repeat-controls-grid">
         <label>من آية<select id="repeatFromIdx">${pointOptions}</select></label>
@@ -3168,8 +3181,7 @@
       renderVersesAndCounter();
 
       const list = window.RAFIQ_RECITERS || [];
-      const pref = window.RAFIQ_API?.state?.prefs?.reciter || window.RAFIQ_API?.state?.audio?.reciter;
-      const reciter = list.find(x => x.folder === pref) || list[0];
+      const reciter = hifzReciter();
       if (!reciter || reciter.source === 'mp3quran') {
         stopPlayback('التكرار الصوتي الآلي يدعم قراء الآيات المتتالية (EveryAyah). يمكنك الضغط على «المرة التالية» للتكرار الذاتي.');
         return;
@@ -4558,8 +4570,7 @@
 
   /* ── Stage 8: Listening Queue ("قايمة الاستماع") & Echo Mode ("ردد ورا الشيخ") ── */
   function defaultReciterFolder() {
-    const recList = window.RAFIQ_RECITERS || [];
-    return window.RAFIQ_API?.state?.prefs?.reciter || recList[0]?.folder || 'Husary_128kbps';
+    return hifzReciter().folder;
   }
   function reciterInfo(folder) {
     const recList = window.RAFIQ_RECITERS || [];
@@ -4811,6 +4822,7 @@
     echoModal.innerHTML = `<div class="mem-modal-backdrop"></div><div class="mem-modal-card mem-echo-modal" role="dialog" aria-modal="true">
       <button class="mem-modal-close" type="button" aria-label="إغلاق">×</button>
       <div class="mem-modal-kicker">🎙️ وضع «ردد ورا الشيخ»</div>
+      <p class="mem-hifz-note">${esc(HIFZ_NOTE)}</p>
       <h3>${esc(sName)}${item.partTotal > 1 ? ` · جزء ${item.partIndex} من ${item.partTotal}` : ''}</h3>
       <p class="mem-help">القارئ يقرأ الآية ثم يسكت مدة تساويها لتردد بعده، ويُحتسب الترديد تلقائيًا بعد سماعها.</p>
       ${surahReciterNotice}
@@ -4972,6 +4984,7 @@
       <div class="mem-modal-kicker">8 · قايمة الاستماع (اسمع قبل ما تحفظ)</div>
       <h3>استمع وردّد قبل الحفظ</h3>
       <p class="mem-help">ناس كتير بتلاقي الحفظ أسهل لما تسمع الأول. خطوة مقترحة وهادئة — لا تمنع الحفظ في أي وقت، ولا ينكسر عدّادها لو فاتك يوم.</p>
+      <p class="mem-hifz-note">${esc(HIFZ_NOTE)}</p>
       <div class="listen-add-box">
         <div class="listen-add-grid">
           <label><span>السورة (غير المحفوظة)</span><select id="listenAddSurah"></select></label>
@@ -5175,6 +5188,7 @@
   }
 
   window.RAFIQ_MEM = {
+    hifzReciter, HIFZ_NOTE, isNonHafsReciter,
     getData: () => clone(data),
     getWeeklySummary,
     plan: async () => await buildPlanForDay(),

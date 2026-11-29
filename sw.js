@@ -1,5 +1,5 @@
-const CACHE='rafiq-offline-8467d7f950';
-const CORE=['./','./index.html','./css/app.css','./css/ambient-effects.css','./css/perfect-architecture.css','./css/ui-overrides.css','./css/memorization-core.css','./css/ui-enhancements.css','./css/quran-ornaments.css','./css/mihrab-identity.css','./css/rafiq-luxe.css','./css/mobile.css','./js/tajweed-parser.js','./js/content-manager.js','./js/feature-loader.js','./js/app.js','./js/settings.js','./js/ambient-effects.js','./js/mihrab-experience.js','./js/nebula-gl.js','./js/ayah-actions-ui.js','./js/identity.js','./js/quran-modes.js','./js/perf-governor.js','./js/mushaf-premium.js','./js/comfort-reader.js','./js/warsh-diff.js','./js/i3rab-lessons.js','./js/companion-card.js','./js/isnad-tree.js','./js/ui-enhancements.js','./js/recitation-sync.js','./js/sw-register.js','./js/memorization-engine.js','./js/quran-index.js','./js/mobile-shell.js','./js/quran-bookmarks.js','./js/quick-tafsir.js','./js/tasmee-engine.js','./js/tasmee.js','./js/tasmee-worker.js','./assets/fonts/UthmanicHafs1Ver18.woff2','./assets/fonts/AmiriQuran-arabic.woff2','./assets/fonts/UthmanicWarsh-v3.0.woff2','./data/qul-madani-v2.json','./data/warsh-diff-v1.json','./data/i3rab-qac-v1.json','./data/isnad-v1.json','./quran-uthmani.json','./daily-content.json','./content-manifest.json','./manifest.webmanifest','./assets/icon-192-maskable.png','./assets/icon-512-maskable.png','./assets/icon-192.png','./assets/icon-512.png','./assets/bg-nebula.webp','./assets/bg-nebula-glow.webp','./assets/bg-nebula-m.webp','./assets/bg-nebula-glow-m.webp'];
+const CACHE='rafiq-offline-4e6d0d814f';
+const CORE=['./','./index.html','./css/app.css','./css/ambient-effects.css','./css/perfect-architecture.css','./css/ui-overrides.css','./css/memorization-core.css','./css/ui-enhancements.css','./css/quran-ornaments.css','./css/mihrab-identity.css','./css/rafiq-luxe.css','./css/mobile.css','./js/tajweed-parser.js','./js/content-manager.js','./js/feature-loader.js','./js/app.js','./js/settings.js','./js/ambient-effects.js','./js/mihrab-experience.js','./js/nebula-gl.js','./js/ayah-actions-ui.js','./js/identity.js','./js/quran-modes.js','./js/perf-governor.js','./js/mushaf-premium.js','./js/comfort-reader.js','./js/warsh-diff.js','./js/i3rab-lessons.js','./js/companion-card.js','./js/isnad-tree.js','./js/ui-enhancements.js','./js/recitation-sync.js','./js/sw-register.js','./js/memorization-engine.js','./js/quran-index.js','./js/mobile-shell.js','./js/quran-bookmarks.js','./js/quick-tafsir.js','./js/tasmee-engine.js','./js/tasmee.js','./js/tasmee-worker.js','./assets/fonts/UthmanicHafs1Ver18.woff2','./assets/fonts/AmiriQuran-arabic.woff2','./assets/fonts/UthmanicWarsh-v3.0.woff2','./data/qul-madani-v2.json','./data/warsh/meta.json','./data/i3rab-qac-v1.json','./data/isnad-v1.json','./quran-uthmani.json','./daily-content.json','./content-manifest.json','./manifest.webmanifest','./assets/icon-192-maskable.png','./assets/icon-512-maskable.png','./assets/icon-192.png','./assets/icon-512.png','./assets/bg-nebula.webp','./assets/bg-nebula-glow.webp','./assets/bg-nebula-m.webp','./assets/bg-nebula-glow-m.webp'];
 // Icons are nice-to-have; everything else must be cached or the install fails and is retried,
 // so an "installed" offline app never silently misses its own code.
 const OPTIONAL=['./assets/icon-192-maskable.png','./assets/icon-512-maskable.png','./assets/icon-192.png','./assets/icon-512.png','./assets/bg-nebula.webp','./assets/bg-nebula-glow.webp','./assets/bg-nebula-m.webp','./assets/bg-nebula-glow-m.webp','./daily-content.json'];
@@ -55,6 +55,24 @@ self.addEventListener('fetch',event=>{
         if(fresh.ok){const c=await caches.open('rafiq-tasmee-v1');c.put(req,fresh.clone()).catch(()=>{});}
         return fresh;
       }catch{return new Response('',{status:503,statusText:'Offline'})}
+    })());
+    return;
+  }
+
+  // فروق ورش (القرآن كله، ملف لكل جزء): بتتحمّل أول مرة وتتحفظ في كاش لوحدها ('rafiq-warsh-v2'، مش بيتمسح مع تحديث النسخة).
+  // اللينك فيه ?v=<hash> من data/warsh/meta.json، فأي تحديث للبيانات = لينك جديد.
+  if(u.pathname.includes('/data/warsh/juz-')){
+    event.respondWith((async()=>{
+      const c=await caches.open('rafiq-warsh-v2');
+      const cached=await c.match(req);
+      if(cached)return cached;
+      try{
+        const fresh=await fetch(req);
+        if(fresh.ok){c.put(req,fresh.clone()).catch(()=>{});
+          // old versions of the same juz file are dropped
+          c.keys().then(ks=>ks.filter(k=>{const x=new URL(k.url);return x.pathname===u.pathname&&x.search!==u.search}).forEach(k=>c.delete(k))).catch(()=>{});}
+        return fresh;
+      }catch{return (await c.match(req,{ignoreSearch:true}))||new Response('',{status:503,statusText:'Offline'})}
     })());
     return;
   }

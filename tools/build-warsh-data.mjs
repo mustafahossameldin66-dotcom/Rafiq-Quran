@@ -4,7 +4,10 @@
 //   mushafs-4.json.gz  = «مصحف ورش» (KFGQPC Warsh text, "نسخة موافقة للمطبوع")
 //   mushafs-1.json.gz  = «مصحف حفص» (KFGQPC Hafs text)
 // Usage:
-//   node tools/build-warsh-data.mjs <dir-with-mushafs-1-and-4.json.gz>
+//   node tools/build-warsh-data.mjs <dir-with-mushafs-1-and-4.json.gz>          → data/warsh-diff-v1.json (old sample scope)
+//   node tools/build-warsh-data.mjs <dir> --all                                  → the WHOLE Quran, split per juz:
+//        data/warsh/meta.json + data/warsh/juz-01.json … juz-30.json (lazy-loaded by js/warsh-diff.js, precached by sw.js)
+//   node tools/build-warsh-data.mjs <dir> --all --verify data/warsh-diff-v1.json  → also checks the old sample is reproduced
 //
 // What it does (mechanical, NO religious judgement):
 //   1. Groups Warsh ayahs with the Hafs ayahs they cover (Warsh field number_in_hafs),
@@ -20,6 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 
 const root = process.cwd();
 const srcDir = process.argv[2];
@@ -30,7 +34,9 @@ const H = readGz('mushafs-1.json.gz');
 const appQuran = JSON.parse(fs.readFileSync(path.join(root, 'quran-uthmani.json'), 'utf8'));
 
 // Scope: Juz 'Amma (surahs 78–114 = Madani pages 582–604) + first rub' of Al-Baqarah (2:1–2:25).
-const inScope = (s, a) => s >= 78 || (s === 2 && a <= 25);
+const ALL = process.argv.includes('--all');
+const VERIFY = process.argv.includes('--verify') ? process.argv[process.argv.indexOf('--verify') + 1] : null;
+const inScope = (s, a) => ALL || s >= 78 || (s === 2 && a <= 25);
 
 const STANDALONE = /^[\u06D6-\u06ED\u08CC\u06DE\u06E9]+$/u;
 const words = t => String(t || '').trim().split(/\s+/).filter(w => w && !STANDALONE.test(w));
@@ -239,6 +245,41 @@ function comparePair(hw, ww, ctx = {}) {
   return { usul: [...usul], farsh };
 }
 
+
+// ── v2 helpers: letter skeleton (no marks, unified alif/ya/hamza seats) for aligning groups whose word counts differ ──
+function skeleton(w) {
+  let o = '';
+  for (const c of String(w).split(' ').filter(x => !STANDALONE.test(x)).join('')) {
+    if (c === '\u0640' || isMark(c) || c === '\u0887' || c === '\u0888') continue;
+    if (WASL_FAMILY.has(c) || 'ٱأإآ'.includes(c)) o += 'ا';
+    else if ('ىےئ'.includes(c)) o += 'ي';
+    else if (c === 'ؤ') o += 'و';
+    else if (c === 'ء') continue;
+    else o += c;
+  }
+  return o.replace(/ا/g, '');
+}
+function alignWords(H, Wd, sid) {
+  const n = H.length, m = Wd.length, hk = H.map(x => skeleton(x.text)), wk = Wd.map(x => skeleton(x.text));
+  const dp = Array.from({ length: n + 1 }, () => new Int16Array(m + 1));
+  for (let a = n - 1; a >= 0; a--) for (let b = m - 1; b >= 0; b--) dp[a][b] = hk[a] === wk[b] ? dp[a + 1][b + 1] + 1 : Math.max(dp[a + 1][b], dp[a][b + 1]);
+  const outS = []; let a = 0, b = 0, run = null;
+  const flush = () => { if (run && (run.hs.length || run.ws.length)) outS.push(run); run = null; };
+  while (a < n || b < m) {
+    if (a < n && b < m && hk[a] === wk[b] && dp[a][b] === dp[a + 1][b + 1] + 1) { flush(); outS.push({ h: H[a], w: Wd[b] }); a++; b++; }
+    else { run = run || { span: true, hs: [], ws: [] }; if (b < m && (a >= n || dp[a][b + 1] >= dp[a + 1][b])) { run.ws.push(Wd[b]); b++; } else { run.hs.push(H[a]); a++; } }
+  }
+  flush();
+  // Al-Fatiha: the basmala is read but not counted as an ayah in Warsh → its 4 words are compared with the Warsh print's basmala
+  return outS.flatMap(st => {
+    if (st.span && sid === 1 && !st.ws.length && st.hs.every(x => x.loc.startsWith('1:1:'))) {
+      const bw = wordsKeepSigns(W.data.bismillah);
+      if (bw.length === st.hs.length) return st.hs.map((h, i) => ({ h, w: { text: bw[i], wa: 0, last: false }, basmala: true }));
+    }
+    return [st];
+  });
+}
+
 // ── build groups ──
 const hafsMap = new Map();
 for (const s of H.data.surahs) for (const a of s.ayahs) hafsMap.set(`${Number(a.surah)}:${a.number}`, a);
@@ -246,7 +287,8 @@ const appMap = new Map();
 for (const s of appQuran) for (const v of s.verses) appMap.set(`${s.s}:${v.a}`, v.text);
 
 const out = { words: {}, warshAyahs: {} };
-const stats = { pairs: 0, diff: 0, farsh: 0, usul: {}, groupsSkipped: [] };
+const stats = { pairs: 0, diff: 0, farsh: 0, usul: {}, groupsSkipped: [], groupsAligned: [], spans: [] };
+const chunks = {}; const juzOfAyah = {};
 const stream = []; // every aligned pair of the whole Quran in reading order (for neighbour context)
 for (const s of W.data.surahs) {
   const sid = Number(s.id);
@@ -267,33 +309,101 @@ for (const s of W.data.surahs) {
         const app = appTokens(appMap.get(`${sid}:${ha}`));
         if (ws.length !== app.length) stats.groupsSkipped.push(`${sid}:${ha} app/kfgqpc word count ${app.length}/${ws.length}`);
       }
-      ws.forEach((w, i) => hWords.push({ loc: `${sid}:${ha}:${i + 1}`, text: w }));
+      ws.forEach((w, i) => hWords.push({ loc: `${sid}:${ha}:${i + 1}`, text: w, juz: Number(hv?.juz) }));
     }
     for (const wa of g.w) {
       const ws = wordsKeepSigns(wa.text);
       ws.forEach((w, i) => wWords.push({ text: w, wa: wa.number, last: i === ws.length - 1 }));
       if (scoped) out.warshAyahs[`${sid}:${wa.number}`] = { text: wa.text.trim().split(/\s+/).join(' '), hafs: g.h, marker: wa.marker };
     }
-    if (hWords.length !== wWords.length) { if (scoped) stats.groupsSkipped.push(`${sid}:${g.h.join(',')} word count H${hWords.length}/W${wWords.length}`); stream.push(null); continue; }
+    if (hWords.length !== wWords.length) {
+      // v2: different word counts (Al-Fatiha basmala + 3 real farsh ayahs) → align by letter skeleton;
+      // matched words are compared as usual, unmatched runs become ONE farsh span (no guessing inside it).
+      if (scoped) stats.groupsAligned.push(`${sid}:${g.h.join(',')} word count H${hWords.length}/W${wWords.length}`);
+      if (!ALL) { stream.push(null); continue; }
+      for (const st of alignWords(hWords, wWords, sid)) stream.push({ ...st, scoped });
+      continue;
+    }
     hWords.forEach((hw, i) => stream.push({ h: hw, w: wWords[i], scoped }));
   }
 }
+const putRec = (loc, rec, juz, sid, wa) => {
+  out.words[loc] = rec;
+  if (!ALL) return;
+  const c = chunks[juz] || (chunks[juz] = { words: {}, warshAyahs: {} });
+  c.words[loc] = rec;
+  const wk = `${sid}:${wa}`;
+  if (wa && !c.warshAyahs[wk] && out.warshAyahs[wk]) c.warshAyahs[wk] = out.warshAyahs[wk];
+  juzOfAyah[loc.split(':').slice(0, 2).join(':')] = juz;
+};
 stream.forEach((p, i) => {
   if (!p || !p.scoped) return;
-  const ctx = { prevH: stream[i - 1]?.h.text, nextW: stream[i + 1]?.w.text };
+  if (p.span) {
+    // one farsh record on the first Hafs word holding the whole Warsh run; the other Hafs words of the run are empty slots
+    const sid = Number((p.hs[0] || stream[i - 1]?.h || stream[i + 1]?.h).loc.split(':')[0]);
+    const wText = p.ws.map(x => x.text).join(' ');
+    const wa = (p.ws[0] || stream[i - 1]?.w || stream[i + 1]?.w)?.wa;
+    stats.spans.push(`${(p.hs[0] || {}).loc || 'after ' + stream[i - 1]?.h.loc}: H «${p.hs.map(x => x.text).join(' ')}» / W «${wText}»`);
+    if (!p.hs.length) { // Warsh has an extra word: append it to the previous Hafs word's record
+      const prev = stream[i - 1]; const r = prev && out.words[prev.h.loc];
+      if (r) { r.w = r.w + ' ' + wText; r.h = r.h || prev.h.text; if (!r.f) { r.f = 1; stats.farsh++; if (!r.u) stats.diff++; } if (p.ws.at(-1).last) r.end = 1; }
+      return;
+    }
+    p.hs.forEach((hw, k) => {
+      const rec = k === 0 ? { w: wText, wa, h: p.hs.map(x => x.text).join(' '), f: 1, sp: p.hs.length } : { w: '', wa, h: hw.text, f: 1, cont: 1 };
+      if (k === p.hs.length - 1 && p.ws.length && p.ws.at(-1).last) rec.end = 1;
+      stats.pairs++; stats.diff++; stats.farsh++;
+      putRec(hw.loc, rec, hw.juz, sid, wa);
+    });
+    return;
+  }
+  const ctx = { prevH: stream[i - 1]?.h?.text, nextW: stream[i + 1]?.w?.text };
   const strip = w => w.split(' ').filter(x => !STANDALONE.test(x)).join('');
   const r = comparePair(p.h.text, strip(p.w.text), { prevH: ctx.prevH, nextW: ctx.nextW && strip(ctx.nextW) });
   stats.pairs++;
   const rec = { w: p.w.text, wa: p.w.wa };
   if (p.w.last) rec.end = 1; // a Warsh ayah ends after this word
+  if (p.basmala) rec.b = 1; // Al-Fatiha basmala: read in Warsh but not counted as an ayah
   if (r.farsh || r.usul.length) {
     stats.diff++;
     rec.h = p.h.text;
     if (r.farsh) { rec.f = 1; stats.farsh++; }
     if (r.usul.length) { rec.u = r.usul; for (const u of r.usul) stats.usul[u] = (stats.usul[u] || 0) + 1; }
   }
-  out.words[p.h.loc] = rec;
+  putRec(p.h.loc, rec, p.h.juz, Number(p.h.loc.split(':')[0]), p.w.wa);
 });
+
+// v2: the app's own Hafs text splits a few words differently from the KFGQPC Hafs text (15:7 «لَّوْ مَا» vs «لَّوۡمَا»).
+// Data is keyed by the APP's word slots, so re-key those ayahs by letter skeleton (whole record on the first slot, empty rest).
+if (ALL) {
+  for (const [k, appText] of appMap) {
+    const app = appTokens(appText), [sid, a] = k.split(':').map(Number);
+    const kf = words(hafsMap.get(k)?.text);
+    if (!kf.length || app.length === kf.length) continue;
+    const old = kf.map((_, i) => out.words[`${k}:${i + 1}`]);
+    if (old.some(r => !r)) continue;
+    const nw = []; let i = 0, j = 0, ok = true;
+    while (i < kf.length && j < app.length) {
+      let ki = i + 1, aj = j + 1;
+      while (skeleton(kf.slice(i, ki).join('')) !== skeleton(app.slice(j, aj).join(''))) {
+        if (skeleton(kf.slice(i, ki).join('')).length < skeleton(app.slice(j, aj).join('')).length) ki++; else aj++;
+        if (ki > kf.length || aj > app.length) { ok = false; break; }
+      }
+      if (!ok) break;
+      const recs = old.slice(i, ki);
+      const merged = recs.length === 1 ? { ...recs[0] } : { ...recs.at(-1), w: recs.map(r => r.w).filter(Boolean).join(' '), h: kf.slice(i, ki).join(' '), f: recs.some(r => r.f) ? 1 : undefined };
+      nw.push(merged);
+      for (let x = j + 1; x < aj; x++) nw.push({ w: '', wa: merged.wa, cont: 1, ...(merged.f ? { f: 1, h: app[x] } : {}) });
+      if (aj - j > 1 && merged.end) { delete merged.end; nw.at(-1).end = 1; }
+      i = ki; j = aj;
+    }
+    if (!ok || nw.length !== app.length) { stats.groupsSkipped.push(`${k} app re-key failed`); continue; }
+    const juz = Number(hafsMap.get(k).juz);
+    kf.forEach((_, x) => { delete out.words[`${k}:${x + 1}`]; delete chunks[juz]?.words[`${k}:${x + 1}`]; });
+    nw.forEach((r, x) => { for (const f in r) if (r[f] === undefined) delete r[f]; out.words[`${k}:${x + 1}`] = r; if (chunks[juz]) chunks[juz].words[`${k}:${x + 1}`] = r; });
+    stats.rekeyed = (stats.rekeyed || []).concat(`${k} kfgqpc ${kf.length} → app ${app.length}`);
+  }
+}
 
 const meta = {
   version: 1,
@@ -308,7 +418,47 @@ const meta = {
   rules: RULES,
   stats,
 };
-const file = { meta, words: out.words, warshAyahs: out.warshAyahs };
-fs.writeFileSync(path.join(root, 'data/warsh-diff-v1.json'), JSON.stringify(file));
-console.log(JSON.stringify(stats, null, 1));
-console.log('bytes', fs.statSync(path.join(root, 'data/warsh-diff-v1.json')).size);
+if (!ALL) {
+  const file = { meta, words: out.words, warshAyahs: out.warshAyahs };
+  fs.writeFileSync(path.join(root, 'data/warsh-diff-v1.json'), JSON.stringify(file));
+  console.log(JSON.stringify(stats, null, 1));
+  console.log('bytes', fs.statSync(path.join(root, 'data/warsh-diff-v1.json')).size);
+} else {
+  // per-surah: number of Hafs ayahs that have Warsh data (= all ayahs whose word counts align)
+  const ayahsWithFarsh = new Set(), ayahsWithAny = new Set();
+  let words = 0;
+  for (const [loc, r] of Object.entries(out.words)) { words++; const k = loc.split(':').slice(0, 2).join(':'); if (r.f) ayahsWithFarsh.add(k); if (r.f || r.u) ayahsWithAny.add(k); }
+  const covered = new Set(Object.keys(out.words).map(l => l.split(':').slice(0, 2).join(':')));
+  const missingAyahs = [];
+  for (const k of hafsMap.keys()) if (!covered.has(k)) missingAyahs.push(k);
+  meta.version = 2;
+  meta.scope = 'القرآن كله (604 صفحة)';
+  meta.scopeTest = { all: true };
+  meta.split = 'per-juz';
+  meta.missingAyahs = missingAyahs; // Hafs ayahs with no aligned Warsh words (shown as «البيانات مش متاحة» for that part)
+  meta.counts = { words, ayahs: covered.size, ayahsWithFarsh: ayahsWithFarsh.size, ayahsWithAnyDiff: ayahsWithAny.size, farshWords: stats.farsh, diffWords: stats.diff, warshAyahs: Object.keys(out.warshAyahs).length };
+  meta.juzOfAyahFirst = {}; // first Hafs ayah of every juz (s:a) → juz, enough for the app to pick the files of a page
+  for (const [k, j] of Object.entries(juzOfAyah)) { const cur = meta.juzOfAyahFirst[j]; const [s, a] = k.split(':').map(Number); if (!cur || s < cur[0] || (s === cur[0] && a < cur[1])) meta.juzOfAyahFirst[j] = [s, a]; }
+  const dir = path.join(root, 'data/warsh');
+  fs.mkdirSync(dir, { recursive: true });
+  let total = 0;
+  meta.files = {};
+  for (const [j, c] of Object.entries(chunks)) {
+    const name = `juz-${String(j).padStart(2, '0')}.json`, f = path.join(dir, name);
+    const body = JSON.stringify({ juz: Number(j), words: c.words, warshAyahs: c.warshAyahs });
+    fs.writeFileSync(f, body);
+    meta.files[j] = { file: name, v: crypto.createHash('sha1').update(body).digest('hex').slice(0, 10), bytes: Buffer.byteLength(body) };
+    total += Buffer.byteLength(body);
+  }
+  fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({ meta }));
+  console.log(JSON.stringify({ counts: meta.counts, usul: stats.usul, skipped: stats.groupsSkipped, aligned: stats.groupsAligned, spans: stats.spans, rekeyed: stats.rekeyed, missing: missingAyahs.length }, null, 1));
+  console.log('juz files', Object.keys(chunks).length, 'total bytes', total, 'meta bytes', fs.statSync(path.join(dir, 'meta.json')).size);
+  if (VERIFY) {
+    const old = JSON.parse(fs.readFileSync(path.join(root, VERIFY), 'utf8'));
+    const diffs = [];
+    for (const [loc, r] of Object.entries(old.words)) { const n = out.words[loc]; if (JSON.stringify(n) !== JSON.stringify(r)) diffs.push({ loc, old: r, now: n }); }
+    for (const [k, a] of Object.entries(old.warshAyahs)) { if (JSON.stringify(out.warshAyahs[k]) !== JSON.stringify(a)) diffs.push({ k, old: a, now: out.warshAyahs[k] }); }
+    console.log('VERIFY old sample', Object.keys(old.words).length, 'words,', Object.keys(old.warshAyahs).length, 'Warsh ayahs → differences:', diffs.length);
+    for (const d of diffs.slice(0, 10)) console.log(JSON.stringify(d));
+  }
+}

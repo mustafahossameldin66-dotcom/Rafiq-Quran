@@ -121,6 +121,19 @@ try {
   /function openFreeRecitation\(/.test(me) && /openFreeRecitation,/.test(me) && html.includes('id="mushafVoiceReciteBtn"') && /data-voice-recite/.test(mp) ? ok('Voice tasmee\' reachable from the Mushaf («🎙 سمّع بصوتك»)') : bad('Voice tasmee\' from the Mushaf', 'button/handler missing');
 } catch (e) { bad('29 Nov (b) fixes', String(e.message || e)); }
 
+
+// 29 نوفمبر (ج): ورش للقرآن كله + «اسمع الفرق» + الحفظ حفص بس
+try {
+  const wm = JSON.parse(fs.readFileSync(path.join(root, 'data', 'warsh', 'meta.json'), 'utf8')).meta;
+  const files = Object.values(wm.files || {});
+  const filesOk = files.length === 30 && files.every(f => { try { return fs.statSync(path.join(root, 'data', 'warsh', f.file)).size === f.bytes && f.bytes < 250000; } catch { return false; } });
+  filesOk && wm.reviewed === false && (wm.missingAyahs || []).length === 0 ? ok('Warsh v2 data: 30 juz files, sizes match meta, not marked reviewed', `${files.reduce((a, f) => a + f.bytes, 0)} bytes`) : bad('Warsh v2 data', 'juz files / sizes / reviewed flag / missing ayahs');
+  const am = JSON.parse(fs.readFileSync(path.join(root, 'data', 'warsh-audio', 'meta.json'), 'utf8'));
+  Object.values(am.files.hafs).every(f => fs.existsSync(path.join(root, 'data', 'warsh-audio', f.file))) && am.warsh.wordLevel === false ? ok('Warsh listen timings present (Hafs word-level, Warsh whole ayah)', String(am.stats.timed)) : bad('Warsh listen timings', 'files missing');
+  const me = fs.readFileSync(path.join(root, 'js', 'memorization-engine.js'), 'utf8');
+  /function hifzReciter\(/.test(me) && /HIFZ_DEFAULT_FOLDER = 'Husary_128kbps'/.test(me) ? ok('Memorization = Hafs only, Al-Husary default') : bad('Memorization reciter', 'hifzReciter / Husary default missing');
+} catch (e) { bad('29 Nov (c) Warsh', String(e.message || e)); }
+
 try { execFileSync('node',[path.join(root,'tools','stamp.mjs'),'--check'],{stdio:'inherit',cwd:root}); }
 catch { bad('asset version stamps out of date','run: node tools/stamp.mjs'); }
 
