@@ -298,6 +298,66 @@
   async function clearAudioCache(){try{return await caches.delete('rafiq-audio-v1')}catch{return false}}
   async function getCacheValue(key){return get(key)}
   async function putCacheValue(key,value){return put(key,value)}
+
+  /* ── Verbatim Al-Siraj (Book 2013) word-meaning parser & per-page offline cache ── */
+  const GHARIB_SOURCE_NAME='السراج في بيان غريب القرآن — Quranpedia.net';
+  function parseGharibEntries(rawText,s=0,a=0){
+    const text=cleanIslamicText(rawText||'');
+    if(!text)return [];
+    // Split inline multiple "﴿...﴾: ... ﴿...﴾: ..." segments onto separate lines without altering wording
+    const normalized=text
+      .replace(/([^\n])\s*(?=﴿[^﴿﴾]{1,60}﴾\s*:)/g,'$1\n')
+      .replace(/\r/g,'');
+    const lines=normalized.split('\n').map(l=>l.trim()).filter(Boolean);
+    const out=[];
+    for(const line of lines){
+      const m=line.match(/^﴿\s*([^﴿﴾]{1,70}?)\s*﴾\s*[:：\-—]\s*(.+)$/);
+      if(m){
+        const word=m[1].trim(), meaning=m[2].trim();
+        if(word && meaning)out.push({s:Number(s)||0,a:Number(a)||0,word,meaning,rawLine:line,source:GHARIB_SOURCE_NAME});
+        continue;
+      }
+      const colonIdx=line.indexOf(':');
+      if(colonIdx>0 && colonIdx<=55){
+        const left=line.slice(0,colonIdx).replace(/^[•\-–—*\s﴿]+|[﴾\s]+$/g,'').trim();
+        const right=line.slice(colonIdx+1).trim();
+        if(left && right && !/^\d+$/.test(left)){
+          out.push({s:Number(s)||0,a:Number(a)||0,word:left,meaning:right,rawLine:line,source:GHARIB_SOURCE_NAME});
+        }
+      }
+    }
+    return out;
+  }
+
+  async function getPageGharib(pageNo,pts=[]){
+    const pg=Math.max(1,Math.min(604,Number(pageNo)||1));
+    const pageCacheKey=`qp-page-gharib-v1:2013:${pg}`;
+    const cached=await get(pageCacheKey);
+    if(cached && Array.isArray(cached.items) && cached.items.length){
+      return {...cached,fromCache:true};
+    }
+    if(!Array.isArray(pts) || !pts.length){
+      return cached||{pageNo:pg,items:[],rawAyahs:[],source:GHARIB_SOURCE_NAME,fromCache:false};
+    }
+    const items=[];
+    const rawAyahs=[];
+    for(const pt of pts){
+      try{
+        const res=await getBookContent(pt.s,pt.a,2013);
+        if(res?.text && String(res.text).trim()){
+          rawAyahs.push({s:pt.s,a:pt.a,text:res.text,source:res.source||GHARIB_SOURCE_NAME});
+          const parsed=parseGharibEntries(res.text,pt.s,pt.a);
+          if(parsed.length)items.push(...parsed);
+          else items.push({s:pt.s,a:pt.a,word:`آية ${pt.a}`,meaning:cleanIslamicText(res.text),rawLine:res.text,source:res.source||GHARIB_SOURCE_NAME,isWholeAyah:true});
+        }
+      }catch{}
+    }
+    const payload={pageNo:pg,items,rawAyahs,source:GHARIB_SOURCE_NAME,cachedAt:Date.now()};
+    if(items.length || rawAyahs.length){
+      await put(pageCacheKey,payload);
+    }
+    return {...payload,fromCache:false};
+  }
   let quranPromise=null;
   async function fetchQuranData(){
     if(Array.isArray(window.RAFIQ_QURAN)&&window.RAFIQ_QURAN.length===114)return window.RAFIQ_QURAN;
@@ -363,5 +423,5 @@
     return quranPromise;
   }
   window.RAFIQ_FETCH_QURAN=fetchQuranData;
-  window.RAFIQ_CONTENT={BOOKS,QP_BASE:BASE,QP_WEB,getBookContent,getAyahOptions,downloadDump,preloadStudyPacks,studyPackStatus,ensureTajweedPack,getTajweed,tajweedStatus,audioStatus,ensureOfflineCore,offlineStatus,getCacheValue,putCacheValue,saveAudio,hasAudio,getPlayableAudio,revokeAudioUrl,clearAudioCache,fetchQuranData,CONTENT_VERSION,TAJWEED_VERSION};
+  window.RAFIQ_CONTENT={BOOKS,QP_BASE:BASE,QP_WEB,getBookContent,parseGharibEntries,getPageGharib,GHARIB_SOURCE_NAME,getAyahOptions,downloadDump,preloadStudyPacks,studyPackStatus,ensureTajweedPack,getTajweed,tajweedStatus,audioStatus,ensureOfflineCore,offlineStatus,getCacheValue,putCacheValue,saveAudio,hasAudio,getPlayableAudio,revokeAudioUrl,clearAudioCache,fetchQuranData,CONTENT_VERSION,TAJWEED_VERSION};
 })();

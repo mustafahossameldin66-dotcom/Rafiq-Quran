@@ -21,7 +21,9 @@ export async function run({ browser, url, check }) {
   check('juz 30 → 78:1 … 114:6 (offline)', r.range && r.range[0].s === 78 && r.range[1].s === 114 && r.range[1].a === 6, JSON.stringify(r.range));
   check('field label follows the unit (juz)', r.label.includes('الجزء'), r.label);
   r = await setPlan('page', 2, 1);
-  check('page unit without a cached index warns instead of failing silently', r.range === null && /فهرس الصفحات/.test(r.toast), r.toast);
+  check('page ×2 from 1 → 1:1 … 2:5 (offline built-in index)', r.range && r.range[0].s === 1 && r.range[0].a === 1 && r.range[1].s === 2 && r.range[1].a === 5, JSON.stringify(r.range));
+  check('field label follows the unit (page)', r.label.includes('الصفحة'), r.label);
+  check('toast says "صفحة" not "آية"', r.toast.includes('2 صفحة'), r.toast);
   r = await setPlan('ayahs', 5);
   check('ayahs ×5 → 1:1 … 1:5', r.range && r.range[0].s === 1 && r.range[1].a === 5, JSON.stringify(r.range));
 

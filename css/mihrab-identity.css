@@ -523,30 +523,6 @@ body.recitation-active .celestial-lantern {
   width: 14px;
 }
 
-/* ── 9. جلسة آية واحدة — درة المحراب النورانية ─────────────────────────────── */
-@keyframes ayahSanctuaryBreathe {
-  0%, 100% {
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 35px rgba(212, 175, 55, 0.12);
-    border-color: rgba(212, 175, 55, 0.25);
-  }
-  50% {
-    box-shadow: 0 24px 75px rgba(0, 0, 0, 0.6), 0 0 50px rgba(212, 175, 55, 0.22);
-    border-color: rgba(212, 175, 55, 0.42);
-  }
-}
-
-.one-ayah-card {
-  margin: 12px 0 20px;
-  padding: 26px 28px !important;
-  background: radial-gradient(ellipse at 50% 20%, rgba(14, 52, 38, 0.62) 0%, rgba(4, 20, 14, 0.45) 70%, rgba(2, 10, 7, 0.55) 100%) !important;
-  border: 1.5px solid rgba(212, 175, 55, 0.28) !important;
-  border-radius: 26px !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 35px rgba(212, 175, 55, 0.12) !important;
-  animation: ayahSanctuaryBreathe 10s ease-in-out infinite;
-  position: relative;
-  overflow: hidden;
-}
-
 /* مهام اليوم المدمجة في المحراب */
 .today-focus-tasks {
   display: grid;
@@ -613,121 +589,6 @@ body.recitation-active .celestial-lantern {
   line-height: 1.5;
   letter-spacing: normal !important;
 }
-
-.one-ayah-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.one-ayah-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 14px;
-  background: rgba(212, 175, 55, 0.1);
-  border: 1px solid rgba(212, 175, 55, 0.22);
-  border-radius: 999px;
-  color: #f7edcf;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.one-ayah-badge .badge-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #f4dea0;
-  box-shadow: 0 0 8px #f4dea0;
-}
-
-.one-ayah-cycle {
-  color: #dfcaa2;
-  font-size: 13px;
-  padding: 4px 10px;
-}
-
-.one-ayah-meta {
-  color: #cbb88a;
-  font-size: 13px;
-  letter-spacing: normal;
-  margin-bottom: 10px;
-}
-
-.one-ayah-frame {
-  position: relative;
-  padding: 26px 28px;
-  margin-bottom: 20px;
-  background: radial-gradient(ellipse at 50% 50%, rgba(16, 68, 48, 0.5) 0%, rgba(5, 24, 16, 0.3) 65%, transparent 100%) !important;
-  border: 1.5px solid rgba(212, 175, 55, 0.28) !important;
-  border-radius: 24px;
-  box-shadow: 0 0 35px rgba(212, 175, 55, 0.12), inset 0 0 40px rgba(0,0,0,0.55) !important;
-}
-
-.one-ayah-text {
-  color: #fffdf5 !important;
-  font-family: 'Amiri', serif !important;
-  font-weight: 400 !important;
-  font-size: clamp(26px, 3.8vw, 36px) !important;
-  line-height: 2.4 !important;
-  letter-spacing: 0 !important;
-  word-spacing: 0 !important;
-  text-align: center !important;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9) !important;
-  filter: none !important;
-}
-
-.one-ayah-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.1);
-  padding-bottom: 10px;
-  overflow-x: auto;
-}
-
-.one-ayah-tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: rgba(255,255,255,0.02);
-  border: 1px solid rgba(212, 175, 55, 0.1);
-  border-radius: 12px;
-  color: #9cb3a7;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.one-ayah-tab:hover {
-  background: rgba(212, 175, 55, 0.08);
-  color: #f7edcf;
-}
-
-.one-ayah-tab.active {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(117, 207, 156, 0.12));
-  border-color: rgba(212, 175, 55, 0.3);
-  color: #fff5d7;
-}
-
-.one-ayah-panel .step-box {
-  padding: 16px 18px;
-  background: rgba(5, 20, 14, 0.55);
-  border: 1px solid rgba(212, 175, 55, 0.1);
-  border-radius: 14px;
-}
-
-.step-box .step-tip { color: #a4bea8; font-size: 13px; margin: 0 0 12px; }
-.step-box .step-kicker { display: block; color: #dfca8b; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
-.step-box .step-desc { color: #f2f7f4; font-size: 15px; line-height: 1.85; margin: 0; }
-
-.audio-control-actions { display: flex; align-items: center; gap: 10px; }
-.step-action-btn { padding: 9px 20px !important; font-size: 14px !important; }
-.repeat-controls { display: flex; align-items: center; gap: 12px; }
-.repeat-status-pill { color: #78dca5; font-size: 13px; font-weight: 600; }
 
 /* ── 10. خريطة النور الأسبوعية ────────────────────────────────────────────────── */
 .weekly-light-map-grid {
@@ -803,42 +664,6 @@ body.recitation-active .celestial-lantern {
 
 .station-name { color: #a4bea8; font-size: 11px; margin-bottom: 2px; }
 .station-score { color: #ffd700; font-size: 12px; font-weight: 700; }
-
-/* ── 11. تلاوة الظل والمتابعة مع القارئ ────────────────────────────────────────── */
-.shadow-recite-btn { color: #8ce4b5 !important; }
-
-.shadow-recite-btn.active {
-  background: rgba(117, 207, 156, 0.18) !important;
-  border-color: rgba(117, 207, 156, 0.4) !important;
-  color: #fff !important;
-}
-
-.shadow-recite-banner {
-  margin: 12px 0 16px;
-  padding: 14px 18px;
-  background: linear-gradient(135deg, rgba(6, 24, 17, 0.9), rgba(3, 14, 10, 0.88));
-  border: 1px solid rgba(212, 175, 55, 0.2);
-  border-radius: 18px;
-}
-
-.shadow-banner-content { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.shadow-banner-text b { color: #f7edcf; font-size: 14px; display: block; margin-bottom: 4px; }
-.shadow-banner-text p { color: #9cb3a7; font-size: 12px; margin: 0; line-height: 1.6; }
-.shadow-banner-actions { display: flex; gap: 8px; flex-shrink: 0; }
-
-body.shadow-recite-active .mushaf-ayah {
-  opacity: .36;
-  transition: opacity 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
-}
-
-body.shadow-recite-active .mushaf-ayah.selected,
-body.shadow-recite-active .mushaf-ayah:hover,
-body.shadow-recite-active .mushaf-ayah.shadow-revealed,
-body.shadow-peek-all .mushaf-ayah {
-  opacity: 1;
-  border-color: rgba(212, 175, 55, 0.4) !important;
-  box-shadow: 0 0 20px rgba(212, 175, 55, 0.15), 0 12px 40px rgba(0,0,0,0.3) !important;
-}
 
 /* ── 12. Focus Chamber and Responsive ────────────────────────────────────────── */
 .mushaf-focus-btn { margin-inline-start: auto; color: #f5d98a; }
@@ -949,4 +774,4 @@ body.mihrab-focus .mushaf-ayah.selected {
   box-shadow: 0 0 26px rgba(244, 220, 134, .2), 0 12px 40px rgba(0, 0, 0, .3) !important;
   transition: opacity .35s ease, border-color .35s ease, box-shadow .35s ease;
 }
-body.shadow-recite-active .mushaf-ayah.reciting .mushaf-ayah-text { color: #fff4cf; }
+

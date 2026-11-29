@@ -26,7 +26,7 @@
     const slider = $('#fontSizeSlider');
     const label  = $('#fontSizeLabel');
     if(!slider) return;
-    const saved = store('rq-font-size') || 32;
+    const saved = Math.max(16, Math.min(36, Number(store('rq-font-size') || 25)));
     slider.value = saved;
     document.documentElement.style.setProperty('--ayah-font-size', saved+'px');
     if(label) label.textContent = saved+'px';
@@ -45,15 +45,14 @@
     input.addEventListener('input', ()=>{
       const q = input.value.trim();
       const ayahs = $$('.mushaf-ayah');
-      if(!q){ ayahs.forEach(a=>{ a.classList.remove('search-hidden','search-match'); const t=a.querySelector('.mushaf-ayah-text'); if(t) t.innerHTML=t.textContent; }); return; }
+      const quran = window.RAFIQ_API?.quran || window.RAFIQ_QURAN || [];
+      if(!q){ ayahs.forEach(a=>a.classList.remove('search-hidden','search-match')); return; }
       ayahs.forEach(el=>{
-        const textEl = el.querySelector('.mushaf-ayah-text');
-        if(!textEl) return;
-        const raw = textEl.textContent;
+        const sNo = Number(el.dataset.surah), aNo = Number(el.dataset.ayah);
+        const raw = (sNo && aNo && quran[sNo-1]?.verses?.[aNo-1]?.text) || el.textContent;
         if(raw.includes(q)){
           el.classList.remove('search-hidden');
           el.classList.add('search-match');
-          textEl.innerHTML = raw.replace(new RegExp(q,'g'), m=>`<mark>${m}</mark>`);
         } else {
           el.classList.add('search-hidden');
           el.classList.remove('search-match');
@@ -119,7 +118,10 @@
     if(!quran.length) return window.rafiqToast?.('بيانات المصحف لم تُحمَّل بعد');
     const su = quran[Math.floor(Math.random()*quran.length)];
     const v  = su.verses[Math.floor(Math.random()*su.verses.length)];
-    if(typeof window.openAyahStudy === 'function') window.openAyahStudy(su.s, v.a);
+    if(window.RAFIQ_MUSHAF?.goToAyah){
+      window.RAFIQ_MUSHAF.goToAyah(su.s, v.a, { scroll: true, select: true });
+      window.rafiqToast?.(`${su.name} · الآية ${v.a}`);
+    } else if(typeof window.openAyahStudy === 'function') window.openAyahStudy(su.s, v.a);
     else window.rafiqToast?.(`${su.name} · الآية ${v.a}`);
   }
   $('#randomAyahBtn')?.addEventListener('click', goRandomAyah);
@@ -128,24 +130,45 @@
   function renderProgressDashboard(){
     const box = $('#progressDashboard');
     if(!box) return;
-    // pull stats from localStorage
-    let mem={}, plan={};
-    try{ mem=JSON.parse(localStorage.getItem('rafiq-mem-v7')||'{}') }catch{}
-    try{ plan=JSON.parse(localStorage.getItem('rafiq-plan-v3')||'{}') }catch{}
-    const learned  = Object.values(mem.surahs||{}).filter(Boolean).length;
-    const streak   = mem.streak || 0;
-    const sessions = mem.sessions || 0;
+    let appState = {};
+    let hifzList = [];
+    try{ appState = window.RAFIQ_API?.state || JSON.parse(localStorage.getItem('rafiq-state-v85')||'{}'); }catch{}
+    try{
+      const rawHifz = window.RAFIQ_API?.hifz || JSON.parse(localStorage.getItem('rafiq-hifz')||'null');
+      hifzList = Array.isArray(rawHifz) ? rawHifz : (Array.isArray(appState.hifz) ? appState.hifz : []);
+    }catch{}
+    const learned  = hifzList.length;
+    const memAyahs = Array.isArray(appState.memorizedAyahs) ? appState.memorizedAyahs.length : 0;
+    const streak   = Number(appState.streak || 0);
+    const sessions = Number(appState.sessions || 0);
     const total    = 114;
     const pct      = Math.round((learned/total)*100);
+    if(learned === 0 && memAyahs === 0 && streak === 0 && sessions === 0){
+      box.classList.add('is-empty');
+      box.innerHTML = `
+        <div class="progress-empty-state">
+          <div>
+            <h3>تقدمك في الحفظ</h3>
+            <p>لم تسجل تقدمًا بعد — تبدأ رحلتك بآية واحدة أو جلسة حفظ هادئة.</p>
+          </div>
+          <button class="btn primary" type="button" id="progressEmptyStartBtn">ابدأ أول جلسة</button>
+        </div>`;
+      box.querySelector('#progressEmptyStartBtn')?.addEventListener('click', ()=>{
+        if(window.RAFIQ_MEM?.startSession) window.RAFIQ_MEM.startSession();
+        else window.RAFIQ_APP?.go?.('plan');
+      });
+      return;
+    }
+    box.classList.remove('is-empty');
     const r = 54, circ = 2*Math.PI*r;
     const offset = circ - (pct/100)*circ;
     box.innerHTML = `
-      <h3>📊 تقدمك في الحفظ</h3>
+      <h3>تقدمك في الحفظ</h3>
       <div class="prog-stat-row">
         <div class="prog-stat"><b>${learned}</b><small>سورة محفوظة</small></div>
         <div class="prog-stat"><b>${total-learned}</b><small>سورة متبقية</small></div>
         <div class="prog-stat"><b>${streak}</b><small>يوم متتالي</small></div>
-        <div class="prog-stat"><b>${sessions}</b><small>جلسات مكتملة</small></div>
+        <div class="prog-stat"><b>${sessions}</b><small>${sessions >= 3 && sessions <= 10 ? 'جلسات مكتملة' : 'جلسة مكتملة'}</small></div>
       </div>
       <div class="prog-ring-wrap">
         <svg width="130" height="130" class="prog-ring">
@@ -160,7 +183,7 @@
             stroke-dasharray="${circ}"
             stroke-dashoffset="${offset}"/>
           <text x="65" y="60" text-anchor="middle" fill="#f6faf7" font-size="22" font-weight="800" font-family="Tajawal">${pct}%</text>
-          <text x="65" y="78" text-anchor="middle" fill="#8aaa98" font-size="11" font-family="Tajawal">من المصحف</text>
+          <text x="65" y="78" text-anchor="middle" fill="#cfe2d8" font-size="11" font-family="Tajawal">من المصحف</text>
         </svg>
       </div>`;
   }
@@ -221,52 +244,6 @@
     if(duration) setTimeout(()=>banner.classList.remove('visible'), duration);
   };
 
-  /* ── 11. مجرة النور القرآني (Mini Glowing Galaxy Orb) ── */
-  function updateGalaxyOrb(){
-    const orb = $('#topbarGalaxyOrb');
-    if(!orb) return;
-    const appState = (()=>{ try{ return JSON.parse(localStorage.getItem('rafiq-state-v4')||'{}') }catch{ return {} } })();
-    const hifz = appState.hifz || store('rafiq-hifz') || [];
-    const count = Array.isArray(hifz) ? hifz.length : 0;
-    const badge = $('#galaxyOrbBadge');
-    if(badge) badge.textContent = `${count} ✦`;
-  }
-
-  function triggerGalaxyGlow(type, message){
-    const orb = $('#topbarGalaxyOrb');
-    if(!orb) return;
-    orb.classList.remove('glow-adhkar', 'glow-hifz', 'glow-ward');
-    void orb.offsetWidth;
-    orb.classList.add(type === 'adhkar' ? 'glow-adhkar' : type === 'hifz' ? 'glow-hifz' : 'glow-ward');
-    setTimeout(() => orb.classList.remove('glow-adhkar', 'glow-hifz', 'glow-ward'), 2400);
-
-    if (message) {
-      window.rafiqToast?.(message);
-    }
-  }
-
-  function initGalaxyOrb(){
-    const orb = $('#topbarGalaxyOrb');
-    if(!orb) return;
-    updateGalaxyOrb();
-
-    orb.addEventListener('click', () => {
-      if (typeof window.RAFIQ_GO === 'function') {
-        window.RAFIQ_GO('galaxy');
-      } else {
-        const galaxyBtn = document.querySelector('[data-view="galaxy"]');
-        if (galaxyBtn) galaxyBtn.click();
-      }
-    });
-
-    window.addEventListener('rafiq-glow', (e) => {
-      triggerGalaxyGlow(e.detail?.type || 'hifz', e.detail?.msg);
-      updateGalaxyOrb();
-    });
-
-    document.addEventListener('rafiq-hifz-updated', updateGalaxyOrb);
-  }
-
   /* ── BOOT ────────────────────────────────────────── */
   function boot(){
     initTheme();
@@ -275,7 +252,6 @@
     initViewTransitions();
     renderProgressDashboard();
     patchRenderSurah();
-    initGalaxyOrb();
     // re-render dashboard whenever data updates
     document.addEventListener('rafiq-data-ready', renderProgressDashboard);
   }

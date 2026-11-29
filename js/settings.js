@@ -18,7 +18,7 @@
         mark('التجويد',!!st?.tajweed),
         mark('التلاوات',!!st?.audio)
       ].join('');
-      if(last)last.textContent=`آخر فحص: ${new Intl.DateTimeFormat('ar-EG',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'}).format(new Date())}`;
+      if(last)last.textContent=`آخر فحص: ${new Intl.DateTimeFormat('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit',hour12:true,day:'numeric',month:'short'}).format(new Date())}`;
     }catch{
       grid.innerHTML='<span class="offline-status-pill pending">تعذر فحص الحالة الآن</span>';
     }

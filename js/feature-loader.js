@@ -3,15 +3,10 @@
   const files={
     bookmarks:'js/quran-bookmarks.js',
     quickTafsir:'js/quick-tafsir.js',
-    adhkar:'js/quran-adhkar.js',
-    khatmah:'js/quran-khatmah.js',
-    challenges:'js/quran-challenges.js',
     modes:'js/quran-modes.js'
   };
   const views={
-    quran:['bookmarks','quickTafsir','modes'],
-    adhkar:['adhkar'],
-    khatmah:['khatmah']
+    quran:['bookmarks','quickTafsir','modes']
   };
   const loaded=new Set(), failed=new Set(), pending=new Map();
   function load(name){
@@ -36,5 +31,5 @@
     load
   };
   const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,1200));
-  idle(()=>Promise.all(['bookmarks','khatmah','challenges'].map(load)).catch(()=>{}),{timeout:1800});
+  idle(()=>Promise.all(['bookmarks'].map(load)).catch(()=>{}),{timeout:1800});
 })();

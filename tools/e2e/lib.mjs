@@ -19,7 +19,7 @@ export async function loadPlaywright() {
   throw new Error('Playwright not found. Run `npm i -D playwright` in this folder or set PLAYWRIGHT_PATH=/path/to/node_modules/playwright');
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.mjs': 'text/javascript; charset=utf-8', '.onnx': 'application/octet-stream' };
 export function startServer(root = ROOT) {
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -35,7 +35,7 @@ export function startServer(root = ROOT) {
 export async function launch() {
   const { chromium } = await loadPlaywright();
   const exe = process.env.CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
-  return chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
+  return chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 }
 
 /** Fresh isolated browser context + page. Non-local requests are blocked so tests are deterministic and offline. */
@@ -52,11 +52,11 @@ export async function freshPage(browser, url, { width = 400, height = 900, accep
   return page;
 }
 
-/** Click through the 3-step first-run onboarding. `reciterIndex` picks the reciter on step 1. */
+/** Click through the 4-step first-run onboarding. `reciterIndex` picks the reciter on step 4. */
 export async function finishOnboarding(page, reciterIndex = null) {
   if (reciterIndex !== null) await page.evaluate(i => document.querySelectorAll('input[name="onboardingReciter"]')[i]?.click(), reciterIndex);
-  for (let i = 0; i < 3; i++) { await page.click('#onboardingNext', { force: true }).catch(() => {}); await page.waitForTimeout(220); }
-  await page.waitForTimeout(800);
+  for (let i = 0; i < 4; i++) { await page.click('#onboardingNext', { force: true }).catch(() => {}); await page.waitForTimeout(200); }
+  await page.waitForTimeout(700);
 }
 export const goto = async (page, view) => { await page.evaluate(v => document.querySelector(`#bottomNav [data-view="${v}"], [data-view="${v}"]`)?.click(), view); await page.waitForTimeout(600); };
 

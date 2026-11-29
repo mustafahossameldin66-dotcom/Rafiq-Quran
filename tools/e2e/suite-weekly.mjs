@@ -17,7 +17,7 @@ export async function run({ browser, url, check }) {
   {
     const page = await freshPage(browser, url); await finishOnboarding(page);
     await installClock(page);
-    await page.evaluate(() => { window.RAFIQ_QURAN_INDEX.resolve = () => null; });
+    await page.evaluate(() => { window.RAFIQ_QURAN_INDEX.ensure = async () => ({ pages: [], juz: [] }); });
     await MEM(page, 'setReviewMode', 'weekly');
     await page.evaluate(() => window.RAFIQ_MEM.addPrior(2, 1, 2, 50));
     await MEM(page, 'setWeeklyReviewConfig', { enabled: true, distribution: 'pages' });

@@ -77,7 +77,37 @@ try {
   });
   if (P[0][0]!==1||P[0][1]!==1||P[603][2]!==114||P[603][3]!==cnt(114)) errs.push('page table must span 1:1 → 114:end');
   errs.length ? bad('built-in page table',errs.join('; ')) : ok('built-in page table','604 contiguous ranges');
+
+  // QUL Madani 604-page layout JSON must exist, cover 604 pages, and agree 100% with PAGE_BOUNDS.
+  const qulPath = path.join(root,'data','qul-madani-v2.json');
+  const qul = JSON.parse(fs.readFileSync(qulPath,'utf8'));
+  const qErrs = [];
+  if (!Array.isArray(qul?.pages) || qul.pages.length !== 604) qErrs.push(`expected 604 QUL pages, got ${qul?.pages?.length}`);
+  else {
+    qul.pages.forEach((lines, i) => {
+      const runs = lines.filter(l => typeof l[0] === 'number').flatMap(l => l[1]);
+      if (!runs.length) { qErrs.push(`page ${i+1}: empty`); return; }
+      const first = runs[0], last = runs[runs.length - 1], cur = P[i];
+      if (first[0] !== cur[0] || first[1] !== cur[1] || last[0] !== cur[2] || last[1] !== cur[3]) {
+        qErrs.push(`page ${i+1}: [${first[0]},${first[1]}..${last[0]},${last[1]}] != [${cur.join(',')}]`);
+      }
+    });
+  }
+  qErrs.length ? bad('QUL Madani 604-page layout matches PAGE_BOUNDS', qErrs.slice(0,5).join('; ')) : ok('QUL Madani 604-page layout matches PAGE_BOUNDS','604 pages · 0 diffs');
 } catch (e) { bad('built-in page table',String(e.message||e)); }
+
+// Every js/ file referenced in index.html or js/feature-loader.js must be precached in sw.js CORE.
+try {
+  const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  const coreBlock = swSrc.match(/const CORE=\[([^\]]*)\]/s)?.[1] || '';
+  const coreFiles = new Set([...coreBlock.matchAll(/'([^']+)'/g)].map(m => m[1].replace(/^\.\//, '').split('?')[0]));
+  const flSrc = fs.readFileSync(path.join(root, 'js', 'feature-loader.js'), 'utf8');
+  const htmlScripts = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map(m => m[1].replace(/^\.\//, '').split('?')[0]).filter(x => x.startsWith('js/'));
+  const lazyScripts = [...flSrc.matchAll(/['"](js\/[^'"]+\.js(?:\?[^'"]*)?)['"]/g)].map(m => m[1].replace(/^\.\//, '').split('?')[0]);
+  const requiredJs = [...new Set([...htmlScripts, ...lazyScripts])];
+  const missingInCore = requiredJs.filter(f => !coreFiles.has(f));
+  missingInCore.length ? bad('sw.js CORE covers all js/ scripts', `missing: ${missingInCore.join(', ')}`) : ok('sw.js CORE covers all js/ scripts', `${requiredJs.length} scripts`);
+} catch (e) { bad('sw.js CORE covers all js/ scripts', String(e.message || e)); }
 
 try { execFileSync('node',[path.join(root,'tools','stamp.mjs'),'--check'],{stdio:'inherit',cwd:root}); }
 catch { bad('asset version stamps out of date','run: node tools/stamp.mjs'); }

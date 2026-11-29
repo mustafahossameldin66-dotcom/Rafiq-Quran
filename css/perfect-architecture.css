@@ -124,19 +124,6 @@ body.is-offline .rafiq-offline-badge {
   opacity:0!important;
 }
 /* Final visual cleanup: remove large yellow/circular ambient washes, keep only small stars/accent gold. */
-.galaxy-shell {
-  background:linear-gradient(145deg,rgba(2,17,12,.94),rgba(1,9,7,.99))!important;
-}
-.galaxy-shell::before,.galaxy-shell::after {
-  display:none!important;
-  background:none!important;
-  box-shadow:none!important;
-  filter:none!important;
-  animation:none!important;
-}
-.hifz-sky::after {
-  background:radial-gradient(circle at 50% 50%,rgba(245,220,134,.025),transparent 8%),repeating-radial-gradient(ellipse at 50% 50%,transparent 0 70px,rgba(80,225,174,.02) 72px 73px,transparent 76px 112px)!important;
-}
 .hero::before,.hero::after {
   display:none!important;
   background:none!important;
@@ -178,9 +165,6 @@ body::after {
   opacity:0!important;
   filter:none!important;
   animation:none!important;
-}
-body[data-view="schedule"] .main::before,body[data-view="schedule"] .main::after {
-  display:none!important;
 }
 /* Modern frosted glass elevation — deferred to mihrab-identity.css */
 .card,

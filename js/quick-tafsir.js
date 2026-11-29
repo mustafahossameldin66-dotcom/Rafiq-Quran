@@ -53,24 +53,24 @@
           </div>
 
           <div class="quick-tafsir-section" id="qtTafsirBox">
-            <h4>📖 التفسير الميسر</h4>
+            <h4><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> التفسير الميسر</h4>
             <p id="qtTafsirText" style="color:#c9decb">جارٍ جلب التفسير الميسر…</p>
           </div>
 
           <div class="quick-tafsir-section" id="qtMeaningsBox">
-            <h4>💡 معاني غريب الكلمات</h4>
+            <h4><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg> معاني غريب الكلمات</h4>
             <div id="qtMeaningsText" style="color:#b5d5c5">جارٍ جلب معاني الكلمات…</div>
           </div>
 
           <div class="quick-tafsir-section" id="qtAsbabBox" hidden>
-            <h4>📜 سبب النزول (الواحدي)</h4>
+            <h4><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> سبب النزول (الواحدي)</h4>
             <p id="qtAsbabText" style="color:#c9decb"></p>
           </div>
 
           <div class="quick-tafsir-actions">
-            <button class="btn primary" id="qtPlayBtn" type="button">▶️ استمع للآية</button>
-            <button class="btn" id="qtCopyBtn" type="button">📋 نسخ التفسير</button>
-            <button class="btn" id="qtStudyFullBtn" type="button">🔍 دراسة مفصلة</button>
+            <button class="btn primary" id="qtPlayBtn" type="button"><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg> استمع للآية</button>
+            <button class="btn" id="qtCopyBtn" type="button"><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> نسخ التفسير</button>
+            <button class="btn" id="qtStudyFullBtn" type="button"><svg class="rq-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> دراسة مفصلة</button>
           </div>
         </div>
       </div>
